@@ -1,0 +1,736 @@
+{
+  "serverConfig": {
+    "id": "legal-ops-demo-server",
+    "name": "Legal Ops Demo Server",
+    "description": "Demo MCP server showcasing contract management tools and UI components",
+    "customer": {
+      "id": "demo-customer-001",
+      "organizationName": "Demo Legal Corp",
+      "contactEmail": "demo@legalcorp.example.com",
+      "tier": "professional",
+      "active": true
+    },
+    "branding": {
+      "displayName": "Legal Ops Assistant",
+      "description": "AI-powered contract management and legal operations assistant",
+      "primaryColor": "#2563eb"
+    },
+    "endpoint": {
+      "baseUrl": "http://localhost:8000",
+      "ssePath": "/mcp",
+      "messagePath": "/mcp/messages",
+      "healthPath": "/health",
+      "corsEnabled": true,
+      "corsOrigins": []
+    },
+    "rateLimit": {
+      "enabled": true,
+      "requestsPerMinute": 60,
+      "maxConcurrentSessions": 100,
+      "sessionTimeoutMinutes": 30
+    },
+    "logging": {
+      "level": "info",
+      "logToolInvocations": true,
+      "logToolResults": false,
+      "logSessionEvents": true,
+      "retentionDays": 30
+    },
+    "tools": [
+      {
+        "toolId": "get_pending_contracts",
+        "enabled": true
+      },
+      {
+        "toolId": "get_contract_details",
+        "enabled": true
+      },
+      {
+        "toolId": "approve_contract",
+        "enabled": true
+      }
+    ],
+    "uiComponents": [
+      {
+        "componentId": "contract-list-card",
+        "enabled": true
+      },
+      {
+        "componentId": "contract-detail-view",
+        "enabled": true
+      }
+    ],
+    "dataSources": [
+      {
+        "dataSourceId": "legal-ops-demo",
+        "enabled": true,
+        "alias": "contracts"
+      }
+    ],
+    "mcpVersion": "1.0",
+    "version": "0.1.0",
+    "enabled": true,
+    "environment": "development",
+    "createdAt": "2025-11-25T21:52:22.431Z",
+    "updatedAt": "2025-11-25T21:52:22.431Z"
+  },
+  "tools": [
+    {
+      "id": "get_pending_contracts",
+      "name": "Get Pending Contracts",
+      "description": "Retrieves a list of contracts awaiting review or approval. Returns contracts with status 'pending_review' or 'pending_approval', sorted by priority and creation date.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Filter by specific status. Options: 'pending_review', 'pending_approval', or omit for all pending.",
+            "enum": [
+              "pending_review",
+              "pending_approval"
+            ]
+          },
+          "priority": {
+            "type": "string",
+            "description": "Filter by priority level",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "urgent"
+            ]
+          },
+          "department": {
+            "type": "string",
+            "description": "Filter by department name"
+          },
+          "limit": {
+            "type": "number",
+            "description": "Maximum number of contracts to return (default: 10)"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "dataSourceId": "legal-ops-demo",
+      "uiComponentId": "contract-list-card",
+      "widgetMeta": {
+        "outputTemplateUri": "ui://widget/contract-list.html",
+        "invokingMessage": "Fetching pending contracts...",
+        "invokedMessage": "Found pending contracts",
+        "widgetAccessible": true,
+        "resultCanProduceWidget": true
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "enabled": true,
+      "category": "Contract Management",
+      "tags": [
+        "contracts",
+        "pending",
+        "list",
+        "legal"
+      ],
+      "createdAt": "2025-11-25T21:52:22.431Z",
+      "updatedAt": "2025-11-25T21:52:22.431Z"
+    },
+    {
+      "id": "get_contract_details",
+      "name": "Get Contract Details",
+      "description": "Retrieves detailed information about a specific contract including key terms, risk assessment, attachments, and approval history.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "contractId": {
+            "type": "string",
+            "description": "The unique identifier of the contract to retrieve"
+          }
+        },
+        "required": [
+          "contractId"
+        ],
+        "additionalProperties": false
+      },
+      "dataSourceId": "legal-ops-demo",
+      "uiComponentId": "contract-detail-view",
+      "widgetMeta": {
+        "outputTemplateUri": "ui://widget/contract-detail.html",
+        "invokingMessage": "Loading contract details...",
+        "invokedMessage": "Contract details loaded",
+        "widgetAccessible": true,
+        "resultCanProduceWidget": true
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "enabled": true,
+      "category": "Contract Management",
+      "tags": [
+        "contracts",
+        "details",
+        "legal"
+      ],
+      "createdAt": "2025-11-25T21:52:22.431Z",
+      "updatedAt": "2025-11-25T21:52:22.431Z"
+    },
+    {
+      "id": "approve_contract",
+      "name": "Approve Contract",
+      "description": "Approves a contract that is pending approval. Requires the contract ID and optional approval notes. This action is irreversible and will notify relevant stakeholders.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "contractId": {
+            "type": "string",
+            "description": "The unique identifier of the contract to approve"
+          },
+          "approvalNotes": {
+            "type": "string",
+            "description": "Optional notes to include with the approval"
+          },
+          "notifyParties": {
+            "type": "boolean",
+            "description": "Whether to send notification emails to all parties (default: true)"
+          }
+        },
+        "required": [
+          "contractId"
+        ],
+        "additionalProperties": false
+      },
+      "dataSourceId": "legal-ops-demo",
+      "uiComponentId": "contract-detail-view",
+      "widgetMeta": {
+        "outputTemplateUri": "ui://widget/contract-detail.html",
+        "invokingMessage": "Processing approval...",
+        "invokedMessage": "Contract approved successfully",
+        "widgetAccessible": true,
+        "resultCanProduceWidget": true
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "enabled": true,
+      "category": "Contract Management",
+      "tags": [
+        "contracts",
+        "approval",
+        "action",
+        "legal"
+      ],
+      "createdAt": "2025-11-25T21:52:22.431Z",
+      "updatedAt": "2025-11-25T21:52:22.431Z"
+    }
+  ],
+  "uiComponents": [
+    {
+      "id": "contract-list-card",
+      "name": "Contract List Card",
+      "description": "Displays a list of contracts with summary information, status badges, and quick actions",
+      "templateType": "list-view",
+      "fieldMappings": [
+        {
+          "fieldKey": "title",
+          "label": "Contract Title",
+          "sourcePath": "title",
+          "displayType": "text",
+          "required": true,
+          "order": 1,
+          "visible": true
+        },
+        {
+          "fieldKey": "counterparty",
+          "label": "Counterparty",
+          "sourcePath": "counterparty",
+          "displayType": "text",
+          "required": true,
+          "order": 2,
+          "visible": true
+        },
+        {
+          "fieldKey": "status",
+          "label": "Status",
+          "sourcePath": "status",
+          "displayType": "status",
+          "required": true,
+          "order": 3,
+          "visible": true
+        },
+        {
+          "fieldKey": "priority",
+          "label": "Priority",
+          "sourcePath": "priority",
+          "displayType": "badge",
+          "required": false,
+          "order": 4,
+          "visible": true
+        },
+        {
+          "fieldKey": "value",
+          "label": "Value",
+          "sourcePath": "value",
+          "displayType": "currency",
+          "format": "USD",
+          "defaultValue": "N/A",
+          "required": false,
+          "order": 5,
+          "visible": true
+        },
+        {
+          "fieldKey": "department",
+          "label": "Department",
+          "sourcePath": "department",
+          "displayType": "text",
+          "required": false,
+          "order": 6,
+          "visible": true
+        },
+        {
+          "fieldKey": "requestedBy",
+          "label": "Requested By",
+          "sourcePath": "requestedBy",
+          "displayType": "text",
+          "required": false,
+          "order": 7,
+          "visible": true
+        },
+        {
+          "fieldKey": "createdAt",
+          "label": "Created",
+          "sourcePath": "createdAt",
+          "displayType": "date",
+          "format": "MMM DD, YYYY",
+          "required": false,
+          "order": 8,
+          "visible": true
+        }
+      ],
+      "actionButtons": [
+        {
+          "id": "view-details",
+          "label": "View Details",
+          "variant": "secondary",
+          "icon": "Eye",
+          "action": {
+            "type": "call_tool",
+            "toolId": "get_contract_details",
+            "argMappings": {
+              "contractId": "id"
+            }
+          },
+          "requiresConfirmation": false,
+          "order": 1
+        },
+        {
+          "id": "approve",
+          "label": "Approve",
+          "variant": "primary",
+          "icon": "Check",
+          "action": {
+            "type": "call_tool",
+            "toolId": "approve_contract",
+            "argMappings": {
+              "contractId": "id"
+            }
+          },
+          "requiresConfirmation": true,
+          "confirmationMessage": "Are you sure you want to approve this contract? This action cannot be undone.",
+          "order": 2,
+          "showCondition": "status === 'pending_approval'"
+        }
+      ],
+      "styling": {
+        "primaryColor": "#2563eb",
+        "borderRadius": "12px"
+      },
+      "listViewConfig": {
+        "titleField": "title",
+        "subtitleField": "counterparty",
+        "descriptionField": "summary",
+        "statusField": "status",
+        "statusColors": {
+          "pending_review": "#f59e0b",
+          "pending_approval": "#3b82f6",
+          "approved": "#10b981",
+          "rejected": "#ef4444",
+          "expired": "#6b7280"
+        },
+        "maxItems": 5,
+        "showLoadMore": true
+      },
+      "enabled": true,
+      "createdAt": "2025-11-25T21:52:22.431Z",
+      "updatedAt": "2025-11-25T21:52:22.431Z"
+    },
+    {
+      "id": "contract-detail-view",
+      "name": "Contract Detail View",
+      "description": "Displays comprehensive contract details including key terms, risk assessment, and available actions",
+      "templateType": "detail-view",
+      "fieldMappings": [
+        {
+          "fieldKey": "title",
+          "label": "Contract Title",
+          "sourcePath": "title",
+          "displayType": "text",
+          "required": true,
+          "order": 1,
+          "visible": true
+        },
+        {
+          "fieldKey": "counterparty",
+          "label": "Counterparty",
+          "sourcePath": "counterparty",
+          "displayType": "text",
+          "required": true,
+          "order": 2,
+          "visible": true
+        },
+        {
+          "fieldKey": "type",
+          "label": "Contract Type",
+          "sourcePath": "type",
+          "displayType": "badge",
+          "required": true,
+          "order": 3,
+          "visible": true
+        },
+        {
+          "fieldKey": "status",
+          "label": "Status",
+          "sourcePath": "status",
+          "displayType": "status",
+          "required": true,
+          "order": 4,
+          "visible": true
+        },
+        {
+          "fieldKey": "priority",
+          "label": "Priority",
+          "sourcePath": "priority",
+          "displayType": "badge",
+          "required": false,
+          "order": 5,
+          "visible": true
+        },
+        {
+          "fieldKey": "value",
+          "label": "Contract Value",
+          "sourcePath": "value",
+          "displayType": "currency",
+          "format": "USD",
+          "defaultValue": "No monetary value",
+          "required": false,
+          "order": 6,
+          "visible": true
+        },
+        {
+          "fieldKey": "summary",
+          "label": "Summary",
+          "sourcePath": "summary",
+          "displayType": "text",
+          "required": false,
+          "order": 7,
+          "visible": true
+        },
+        {
+          "fieldKey": "keyTerms",
+          "label": "Key Terms",
+          "sourcePath": "keyTerms",
+          "displayType": "markdown",
+          "required": false,
+          "order": 8,
+          "visible": true
+        },
+        {
+          "fieldKey": "riskLevel",
+          "label": "Risk Level",
+          "sourcePath": "riskLevel",
+          "displayType": "badge",
+          "required": false,
+          "order": 9,
+          "visible": true
+        },
+        {
+          "fieldKey": "requestedBy",
+          "label": "Requested By",
+          "sourcePath": "requestedBy",
+          "displayType": "text",
+          "required": false,
+          "order": 10,
+          "visible": true
+        },
+        {
+          "fieldKey": "department",
+          "label": "Department",
+          "sourcePath": "department",
+          "displayType": "text",
+          "required": false,
+          "order": 11,
+          "visible": true
+        },
+        {
+          "fieldKey": "createdAt",
+          "label": "Created Date",
+          "sourcePath": "createdAt",
+          "displayType": "datetime",
+          "format": "MMM DD, YYYY h:mm A",
+          "required": false,
+          "order": 12,
+          "visible": true
+        },
+        {
+          "fieldKey": "expiresAt",
+          "label": "Expiration Date",
+          "sourcePath": "expiresAt",
+          "displayType": "date",
+          "format": "MMM DD, YYYY",
+          "required": false,
+          "order": 13,
+          "visible": true
+        }
+      ],
+      "actionButtons": [
+        {
+          "id": "approve",
+          "label": "Approve Contract",
+          "variant": "primary",
+          "icon": "CheckCircle",
+          "action": {
+            "type": "call_tool",
+            "toolId": "approve_contract",
+            "argMappings": {
+              "contractId": "id"
+            }
+          },
+          "requiresConfirmation": true,
+          "confirmationMessage": "Are you sure you want to approve this contract? This will notify all parties and cannot be undone.",
+          "order": 1,
+          "showCondition": "status === 'pending_approval'"
+        },
+        {
+          "id": "request-changes",
+          "label": "Request Changes",
+          "variant": "secondary",
+          "icon": "Edit",
+          "action": {
+            "type": "send_message",
+            "messageTemplate": "I'd like to request changes to contract {{title}}. Specifically: "
+          },
+          "requiresConfirmation": false,
+          "order": 2,
+          "showCondition": "status === 'pending_review' || status === 'pending_approval'"
+        },
+        {
+          "id": "view-fullscreen",
+          "label": "Expand View",
+          "variant": "ghost",
+          "icon": "Maximize2",
+          "action": {
+            "type": "request_display_mode",
+            "mode": "fullscreen"
+          },
+          "requiresConfirmation": false,
+          "order": 3
+        },
+        {
+          "id": "copy-summary",
+          "label": "Copy Summary",
+          "variant": "ghost",
+          "icon": "Copy",
+          "action": {
+            "type": "copy_to_clipboard",
+            "valueTemplate": "{{title}} - {{counterparty}}\n\n{{summary}}"
+          },
+          "requiresConfirmation": false,
+          "order": 4
+        }
+      ],
+      "styling": {
+        "primaryColor": "#2563eb",
+        "borderRadius": "16px"
+      },
+      "enabled": true,
+      "createdAt": "2025-11-25T21:52:22.431Z",
+      "updatedAt": "2025-11-25T21:52:22.431Z"
+    },
+    {
+      "id": "approval-confirmation",
+      "name": "Approval Confirmation",
+      "description": "Displays a success message after a contract has been approved, with details and follow-up actions",
+      "templateType": "confirmation",
+      "fieldMappings": [
+        {
+          "fieldKey": "message",
+          "label": "Message",
+          "sourcePath": "message",
+          "displayType": "text",
+          "required": true,
+          "order": 1,
+          "visible": true
+        },
+        {
+          "fieldKey": "contractTitle",
+          "label": "Contract",
+          "sourcePath": "contractTitle",
+          "displayType": "text",
+          "required": false,
+          "order": 2,
+          "visible": true
+        },
+        {
+          "fieldKey": "approvedBy",
+          "label": "Approved By",
+          "sourcePath": "approval.approvedBy",
+          "displayType": "text",
+          "required": false,
+          "order": 3,
+          "visible": true
+        },
+        {
+          "fieldKey": "approvedAt",
+          "label": "Approved At",
+          "sourcePath": "approval.approvedAt",
+          "displayType": "datetime",
+          "format": "MMM DD, YYYY h:mm A",
+          "required": false,
+          "order": 4,
+          "visible": true
+        },
+        {
+          "fieldKey": "notes",
+          "label": "Notes",
+          "sourcePath": "approval.notes",
+          "displayType": "text",
+          "required": false,
+          "order": 5,
+          "visible": true
+        }
+      ],
+      "actionButtons": [
+        {
+          "id": "view-contracts",
+          "label": "View All Contracts",
+          "variant": "primary",
+          "icon": "List",
+          "action": {
+            "type": "call_tool",
+            "toolId": "get_pending_contracts",
+            "argMappings": {}
+          },
+          "requiresConfirmation": false,
+          "order": 1
+        },
+        {
+          "id": "view-details",
+          "label": "View Contract Details",
+          "variant": "secondary",
+          "icon": "Eye",
+          "action": {
+            "type": "call_tool",
+            "toolId": "get_contract_details",
+            "argMappings": {
+              "contractId": "contractId"
+            }
+          },
+          "requiresConfirmation": false,
+          "order": 2
+        }
+      ],
+      "styling": {
+        "primaryColor": "#059669",
+        "borderRadius": "12px"
+      },
+      "enabled": true,
+      "createdAt": "2025-11-25T21:52:22.431Z",
+      "updatedAt": "2025-11-25T21:52:22.431Z"
+    },
+    {
+      "id": "generic-error",
+      "name": "Generic Error",
+      "description": "Displays error messages with appropriate icons, suggestions, and retry actions",
+      "templateType": "error",
+      "fieldMappings": [
+        {
+          "fieldKey": "title",
+          "label": "Error Title",
+          "sourcePath": "title",
+          "displayType": "text",
+          "required": false,
+          "order": 1,
+          "visible": true
+        },
+        {
+          "fieldKey": "message",
+          "label": "Error Message",
+          "sourcePath": "message",
+          "displayType": "text",
+          "required": true,
+          "order": 2,
+          "visible": true
+        },
+        {
+          "fieldKey": "errorType",
+          "label": "Error Type",
+          "sourcePath": "errorType",
+          "displayType": "text",
+          "required": false,
+          "order": 3,
+          "visible": true
+        },
+        {
+          "fieldKey": "details",
+          "label": "Details",
+          "sourcePath": "details",
+          "displayType": "text",
+          "required": false,
+          "order": 4,
+          "visible": true
+        }
+      ],
+      "actionButtons": [
+        {
+          "id": "retry",
+          "label": "Try Again",
+          "variant": "primary",
+          "icon": "RefreshCw",
+          "action": {
+            "type": "call_tool",
+            "toolId": "{{retryTool}}",
+            "argMappings": {}
+          },
+          "requiresConfirmation": false,
+          "order": 1
+        },
+        {
+          "id": "back",
+          "label": "Go Back",
+          "variant": "secondary",
+          "icon": "ArrowLeft",
+          "action": {
+            "type": "call_tool",
+            "toolId": "get_pending_contracts",
+            "argMappings": {}
+          },
+          "requiresConfirmation": false,
+          "order": 2
+        }
+      ],
+      "styling": {
+        "primaryColor": "#ef4444",
+        "borderRadius": "12px"
+      },
+      "enabled": true,
+      "createdAt": "2025-11-25T21:52:22.431Z",
+      "updatedAt": "2025-11-25T21:52:22.431Z"
+    }
+  ],
+  "savedAt": "2025-11-25T21:52:22.460Z"
+}

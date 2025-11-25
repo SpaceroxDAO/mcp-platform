@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      line-height: 1.5;
+      color: #1f2937;
+    }
+
+    .widget-card {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      overflow: hidden;
+    }
+
+    .widget-header {
+      padding: 16px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .widget-header-content {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+    }
+
+    .widget-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: #111827;
+      margin-bottom: 4px;
+    }
+
+    .widget-subtitle {
+      font-size: 14px;
+      color: #6b7280;
+    }
+
+    .widget-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 500;
+      text-transform: capitalize;
+    }
+
+    .widget-badge--pending {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .widget-badge--approved {
+      background: #d1fae5;
+      color: #065f46;
+    }
+
+    .widget-badge--rejected {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .widget-body {
+      padding: 16px;
+    }
+
+    .widget-field {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid #f3f4f6;
+    }
+
+    .widget-field:last-child {
+      border-bottom: none;
+    }
+
+    .widget-field-label {
+      font-size: 14px;
+      color: #6b7280;
+    }
+
+    .widget-field-value {
+      font-size: 14px;
+      font-weight: 500;
+      color: #111827;
+    }
+
+    .widget-actions {
+      display: flex;
+      gap: 8px;
+      padding: 16px;
+      background: #f9fafb;
+      border-top: 1px solid #e5e7eb;
+      justify-content: flex-end;
+    }
+
+    .widget-btn {
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      border: none;
+    }
+
+    .widget-btn--primary {
+      background: var(--primary-color, #3b82f6);
+      color: white;
+    }
+
+    .widget-btn--primary:hover {
+      filter: brightness(0.9);
+    }
+
+    .widget-btn--secondary {
+      background: #e5e7eb;
+      color: #374151;
+    }
+
+    .widget-btn--secondary:hover {
+      background: #d1d5db;
+    }
+
+    .widget-btn--destructive {
+      background: #ef4444;
+      color: white;
+    }
+
+    .widget-btn--destructive:hover {
+      background: #dc2626;
+    }
+
+    /* Slot placeholders */
+    [data-slot] {
+      /* Slots are replaced by the template engine */
+    }
+  </style>
+</head>
+<body>
+  <div class="widget-card">
+    <div class="widget-header">
+      <div class="widget-header-content">
+        <div>
+          <h3 class="widget-title" data-slot="title">{{title}}</h3>
+          <p class="widget-subtitle" data-slot="subtitle">{{subtitle}}</p>
+        </div>
+        <span class="widget-badge" data-slot="status" data-format="badge">{{status}}</span>
+      </div>
+    </div>
+
+    <div class="widget-body">
+      <!-- Fields are dynamically inserted here -->
+      <div data-slot="fields">
+        {{#each fields}}
+        <div class="widget-field">
+          <span class="widget-field-label">{{this.label}}</span>
+          <span class="widget-field-value" data-field="{{this.path}}" data-format="{{this.format}}">{{this.value}}</span>
+        </div>
+        {{/each}}
+      </div>
+    </div>
+
+    <div class="widget-actions" data-slot="actions">
+      {{#each actions}}
+      <button class="widget-btn widget-btn--{{this.style}}" data-action="{{this.id}}" data-tool="{{this.toolId}}">
+        {{this.label}}
+      </button>
+      {{/each}}
+    </div>
+  </div>
+
+  <script>
+    // Handle action button clicks
+    document.querySelectorAll('[data-action]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const action = btn.dataset.action;
+        const toolId = btn.dataset.tool;
+
+        // Dispatch custom event for ChatGPT to handle
+        window.parent.postMessage({
+          type: 'widget-action',
+          action: action,
+          toolId: toolId,
+          data: window.__WIDGET_DATA__ || {}
+        }, '*');
+      });
+    });
+  </script>
+</body>
+</html>

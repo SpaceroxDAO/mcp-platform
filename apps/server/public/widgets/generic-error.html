@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Error</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#2563eb',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      10%, 30%, 50%, 70%, 90% { transform: translateX(-4px); }
+      20%, 40%, 60%, 80% { transform: translateX(4px); }
+    }
+    .animate-shake {
+      animation: shake 0.5s ease-in-out;
+    }
+  </style>
+</head>
+<body class="bg-white antialiased">
+  <div id="app" class="max-w-md mx-auto p-6">
+    <!-- Error Container -->
+    <div class="text-center">
+      <!-- Error Icon -->
+      <div class="animate-shake mb-6">
+        <div id="error-icon" class="w-20 h-20 mx-auto bg-red-100 rounded-full flex items-center justify-center">
+          <!-- Default: X icon -->
+          <svg id="icon-error" class="w-10 h-10 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+          <!-- Not found icon (hidden by default) -->
+          <svg id="icon-not-found" class="w-10 h-10 text-gray-400 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <!-- Network error icon (hidden by default) -->
+          <svg id="icon-network" class="w-10 h-10 text-orange-500 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" />
+          </svg>
+          <!-- Permission error icon (hidden by default) -->
+          <svg id="icon-permission" class="w-10 h-10 text-yellow-500 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Error Title -->
+      <h1 id="error-title" class="text-xl font-semibold text-gray-900 mb-2">
+        Something went wrong
+      </h1>
+
+      <!-- Error Message -->
+      <p id="error-message" class="text-gray-600 mb-6">
+        An unexpected error occurred. Please try again.
+      </p>
+
+      <!-- Error Details (collapsible) -->
+      <div id="error-details-section" class="hidden mb-6">
+        <button
+          id="toggle-details"
+          class="text-sm text-gray-500 hover:text-gray-700 flex items-center justify-center gap-1 mx-auto mb-2"
+        >
+          <span>Show details</span>
+          <svg id="details-chevron" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+        <div id="error-details" class="hidden bg-gray-50 rounded-lg p-4 text-left">
+          <pre id="error-details-text" class="text-xs text-gray-600 font-mono whitespace-pre-wrap break-all"></pre>
+        </div>
+      </div>
+
+      <!-- Suggested Actions -->
+      <div id="suggestions-section" class="hidden mb-6">
+        <div class="bg-blue-50 border border-blue-100 rounded-lg p-4 text-left">
+          <div class="flex items-start gap-2">
+            <svg class="w-5 h-5 text-blue-500 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <div>
+              <div class="text-sm font-medium text-blue-800 mb-1">What you can try</div>
+              <ul id="suggestions-list" class="text-sm text-blue-700 space-y-1"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="space-y-3">
+        <button
+          id="retry-btn"
+          class="w-full bg-primary text-white font-medium py-2.5 px-4 rounded-lg hover:bg-blue-700 transition-colors"
+        >
+          Try Again
+        </button>
+        <button
+          id="back-btn"
+          class="w-full bg-gray-100 text-gray-700 font-medium py-2.5 px-4 rounded-lg hover:bg-gray-200 transition-colors"
+        >
+          Go Back
+        </button>
+        <button
+          id="help-btn"
+          class="hidden w-full text-gray-500 font-medium py-2.5 px-4 rounded-lg hover:bg-gray-50 transition-colors"
+        >
+          Get Help
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const errorTypes = {
+      'not_found': {
+        icon: 'icon-not-found',
+        bgColor: 'bg-gray-100',
+        title: 'Not Found',
+        message: 'The requested resource could not be found.',
+        suggestions: [
+          'Check that the ID or reference is correct',
+          'The item may have been deleted or moved',
+          'Try searching for the item again'
+        ]
+      },
+      'network': {
+        icon: 'icon-network',
+        bgColor: 'bg-orange-100',
+        title: 'Connection Error',
+        message: 'Unable to connect to the server.',
+        suggestions: [
+          'Check your internet connection',
+          'Try refreshing the page',
+          'Wait a moment and try again'
+        ]
+      },
+      'permission': {
+        icon: 'icon-permission',
+        bgColor: 'bg-yellow-100',
+        title: 'Access Denied',
+        message: 'You don\'t have permission to perform this action.',
+        suggestions: [
+          'Contact your administrator for access',
+          'Make sure you\'re logged in to the correct account',
+          'The resource may require additional permissions'
+        ]
+      },
+      'validation': {
+        icon: 'icon-error',
+        bgColor: 'bg-red-100',
+        title: 'Invalid Request',
+        message: 'The request contained invalid data.',
+        suggestions: [
+          'Check all required fields are filled in',
+          'Verify the format of your input',
+          'Remove any special characters that may cause issues'
+        ]
+      },
+      'server': {
+        icon: 'icon-error',
+        bgColor: 'bg-red-100',
+        title: 'Server Error',
+        message: 'The server encountered an unexpected error.',
+        suggestions: [
+          'Try again in a few moments',
+          'If the problem persists, contact support',
+          'The team has been notified of this issue'
+        ]
+      }
+    };
+
+    function setIcon(iconId, bgColor) {
+      // Hide all icons
+      document.querySelectorAll('#error-icon svg').forEach(svg => svg.classList.add('hidden'));
+      // Show selected icon
+      document.getElementById(iconId)?.classList.remove('hidden');
+      // Update background color
+      const iconContainer = document.getElementById('error-icon');
+      iconContainer.className = `w-20 h-20 mx-auto ${bgColor} rounded-full flex items-center justify-center`;
+    }
+
+    function renderSuggestions(suggestions) {
+      if (!suggestions || suggestions.length === 0) return;
+
+      const section = document.getElementById('suggestions-section');
+      const list = document.getElementById('suggestions-list');
+
+      list.innerHTML = suggestions.map(s =>
+        `<li class="flex items-start gap-2">
+          <span class="text-blue-400">•</span>
+          <span>${s}</span>
+        </li>`
+      ).join('');
+
+      section.classList.remove('hidden');
+    }
+
+    function setupDetailsToggle(details) {
+      if (!details) return;
+
+      const section = document.getElementById('error-details-section');
+      const toggle = document.getElementById('toggle-details');
+      const detailsEl = document.getElementById('error-details');
+      const chevron = document.getElementById('details-chevron');
+      const detailsText = document.getElementById('error-details-text');
+
+      detailsText.textContent = typeof details === 'string' ? details : JSON.stringify(details, null, 2);
+      section.classList.remove('hidden');
+
+      let isOpen = false;
+      toggle.addEventListener('click', () => {
+        isOpen = !isOpen;
+        detailsEl.classList.toggle('hidden', !isOpen);
+        chevron.style.transform = isOpen ? 'rotate(180deg)' : '';
+        toggle.querySelector('span').textContent = isOpen ? 'Hide details' : 'Show details';
+      });
+    }
+
+    function setupActions(data) {
+      const retryBtn = document.getElementById('retry-btn');
+      const backBtn = document.getElementById('back-btn');
+      const helpBtn = document.getElementById('help-btn');
+
+      // Retry button
+      retryBtn.addEventListener('click', async () => {
+        if (data.retryTool && window.openai?.callTool) {
+          await window.openai.callTool(data.retryTool, data.retryArgs || {});
+        } else if (window.openai?.sendFollowUpMessage) {
+          await window.openai.sendFollowUpMessage({
+            prompt: 'Please try the last action again.'
+          });
+        }
+      });
+
+      // Back button
+      backBtn.addEventListener('click', async () => {
+        if (data.backTool && window.openai?.callTool) {
+          await window.openai.callTool(data.backTool, data.backArgs || {});
+        } else if (window.openai?.callTool) {
+          // Default: go back to contract list
+          await window.openai.callTool('get_pending_contracts', {});
+        }
+      });
+
+      // Help button (show if help is available)
+      if (data.helpUrl || data.showHelp) {
+        helpBtn.classList.remove('hidden');
+        helpBtn.addEventListener('click', async () => {
+          if (data.helpUrl) {
+            window.open(data.helpUrl, '_blank');
+          } else if (window.openai?.sendFollowUpMessage) {
+            await window.openai.sendFollowUpMessage({
+              prompt: 'I need help with this error. Can you explain what went wrong?'
+            });
+          }
+        });
+      }
+    }
+
+    function init() {
+      const toolOutput = window.openai?.toolOutput || {};
+
+      // Determine error type
+      const errorType = toolOutput.errorType || toolOutput.type || 'server';
+      const errorConfig = errorTypes[errorType] || errorTypes.server;
+
+      // Set icon and colors
+      setIcon(errorConfig.icon, errorConfig.bgColor);
+
+      // Set title and message
+      document.getElementById('error-title').textContent =
+        toolOutput.title || errorConfig.title;
+      document.getElementById('error-message').textContent =
+        toolOutput.message || toolOutput.error || errorConfig.message;
+
+      // Set suggestions
+      renderSuggestions(toolOutput.suggestions || errorConfig.suggestions);
+
+      // Set up details toggle
+      setupDetailsToggle(toolOutput.details || toolOutput.stack);
+
+      // Set up action buttons
+      setupActions(toolOutput);
+    }
+
+    // Wait for window.openai to be available
+    if (window.openai) {
+      init();
+    } else {
+      window.addEventListener('openai:ready', init);
+      setTimeout(init, 1000);
+    }
+  </script>
+</body>
+</html>

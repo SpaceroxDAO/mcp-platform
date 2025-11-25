@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      line-height: 1.5;
+      color: #1f2937;
+    }
+
+    .widget-card {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      overflow: hidden;
+    }
+
+    .widget-header {
+      padding: 20px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .widget-header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 8px;
+    }
+
+    .widget-title {
+      font-size: 20px;
+      font-weight: 600;
+      color: #111827;
+    }
+
+    .widget-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 500;
+      text-transform: capitalize;
+      flex-shrink: 0;
+    }
+
+    .widget-badge--active { background: #d1fae5; color: #065f46; }
+    .widget-badge--pending { background: #fef3c7; color: #92400e; }
+    .widget-badge--expired { background: #fee2e2; color: #991b1b; }
+
+    .widget-subtitle {
+      font-size: 14px;
+      color: #6b7280;
+    }
+
+    .widget-body {
+      padding: 20px;
+    }
+
+    .widget-section {
+      margin-bottom: 24px;
+    }
+
+    .widget-section:last-child {
+      margin-bottom: 0;
+    }
+
+    .widget-section-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #6b7280;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 12px;
+    }
+
+    .widget-field {
+      margin-bottom: 16px;
+    }
+
+    .widget-field:last-child {
+      margin-bottom: 0;
+    }
+
+    .widget-field-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: #6b7280;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+
+    .widget-field-value {
+      font-size: 14px;
+      color: #111827;
+    }
+
+    .widget-field-value--large {
+      font-size: 24px;
+      font-weight: 600;
+    }
+
+    .widget-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 400px) {
+      .widget-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .widget-actions {
+      display: flex;
+      gap: 8px;
+      padding: 16px 20px;
+      background: #f9fafb;
+      border-top: 1px solid #e5e7eb;
+      justify-content: flex-end;
+    }
+
+    .widget-btn {
+      padding: 10px 20px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      border: none;
+    }
+
+    .widget-btn--primary {
+      background: var(--primary-color, #3b82f6);
+      color: white;
+    }
+
+    .widget-btn--primary:hover {
+      filter: brightness(0.9);
+    }
+
+    .widget-btn--secondary {
+      background: #e5e7eb;
+      color: #374151;
+    }
+
+    .widget-btn--secondary:hover {
+      background: #d1d5db;
+    }
+
+    .widget-btn--outline {
+      background: transparent;
+      border: 1px solid #d1d5db;
+      color: #374151;
+    }
+
+    .widget-btn--outline:hover {
+      background: #f9fafb;
+    }
+
+    .widget-divider {
+      height: 1px;
+      background: #e5e7eb;
+      margin: 16px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="widget-card">
+    <div class="widget-header">
+      <div class="widget-header-top">
+        <h3 class="widget-title" data-slot="title">{{title}}</h3>
+        <span class="widget-badge" data-slot="status" data-format="badge">{{status}}</span>
+      </div>
+      <p class="widget-subtitle" data-slot="subtitle">{{subtitle}}</p>
+    </div>
+
+    <div class="widget-body">
+      <div class="widget-section">
+        <div class="widget-section-title">Details</div>
+        <div data-slot="fields">
+          {{#each fields}}
+          <div class="widget-field">
+            <div class="widget-field-label">{{this.label}}</div>
+            <div class="widget-field-value" data-field="{{this.path}}" data-format="{{this.format}}">{{this.value}}</div>
+          </div>
+          {{/each}}
+        </div>
+      </div>
+
+      {{#if summary}}
+      <div class="widget-divider"></div>
+      <div class="widget-section">
+        <div class="widget-section-title">Summary</div>
+        <div class="widget-field-value" data-slot="summary">{{summary}}</div>
+      </div>
+      {{/if}}
+    </div>
+
+    <div class="widget-actions" data-slot="actions">
+      {{#each actions}}
+      <button class="widget-btn widget-btn--{{this.style}}" data-action="{{this.id}}" data-tool="{{this.toolId}}">
+        {{this.label}}
+      </button>
+      {{/each}}
+    </div>
+  </div>
+
+  <script>
+    // Handle action button clicks
+    document.querySelectorAll('[data-action]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const action = btn.dataset.action;
+        const toolId = btn.dataset.tool;
+
+        window.parent.postMessage({
+          type: 'widget-action',
+          action: action,
+          toolId: toolId,
+          data: window.__WIDGET_DATA__ || {}
+        }, '*');
+      });
+    });
+  </script>
+</body>
+</html>

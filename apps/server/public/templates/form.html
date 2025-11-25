@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      line-height: 1.5;
+      color: #1f2937;
+    }
+
+    .widget-card {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      overflow: hidden;
+    }
+
+    .widget-header {
+      padding: 20px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .widget-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: #111827;
+      margin-bottom: 4px;
+    }
+
+    .widget-subtitle {
+      font-size: 14px;
+      color: #6b7280;
+    }
+
+    .widget-body {
+      padding: 20px;
+    }
+
+    .widget-form {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .widget-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .widget-field-label {
+      font-size: 14px;
+      font-weight: 500;
+      color: #374151;
+    }
+
+    .widget-field-label--required::after {
+      content: ' *';
+      color: #ef4444;
+    }
+
+    .widget-field-hint {
+      font-size: 12px;
+      color: #6b7280;
+    }
+
+    .widget-input {
+      padding: 10px 14px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      font-size: 14px;
+      color: #111827;
+      transition: all 0.15s ease;
+      width: 100%;
+    }
+
+    .widget-input:focus {
+      outline: none;
+      border-color: var(--primary-color, #3b82f6);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    .widget-input::placeholder {
+      color: #9ca3af;
+    }
+
+    .widget-input--error {
+      border-color: #ef4444;
+    }
+
+    .widget-input--error:focus {
+      border-color: #ef4444;
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
+    }
+
+    .widget-textarea {
+      padding: 10px 14px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      font-size: 14px;
+      color: #111827;
+      resize: vertical;
+      min-height: 100px;
+      font-family: inherit;
+    }
+
+    .widget-textarea:focus {
+      outline: none;
+      border-color: var(--primary-color, #3b82f6);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    .widget-select {
+      padding: 10px 14px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      font-size: 14px;
+      color: #111827;
+      background: white;
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      padding-right: 40px;
+    }
+
+    .widget-select:focus {
+      outline: none;
+      border-color: var(--primary-color, #3b82f6);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    .widget-checkbox-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .widget-checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      color: #374151;
+    }
+
+    .widget-checkbox {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      border: 1px solid #d1d5db;
+      cursor: pointer;
+    }
+
+    .widget-actions {
+      display: flex;
+      gap: 8px;
+      padding: 16px 20px;
+      background: #f9fafb;
+      border-top: 1px solid #e5e7eb;
+      justify-content: flex-end;
+    }
+
+    .widget-btn {
+      padding: 10px 20px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      border: none;
+    }
+
+    .widget-btn--primary {
+      background: var(--primary-color, #3b82f6);
+      color: white;
+    }
+
+    .widget-btn--primary:hover {
+      filter: brightness(0.9);
+    }
+
+    .widget-btn--primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .widget-btn--secondary {
+      background: #e5e7eb;
+      color: #374151;
+    }
+
+    .widget-btn--secondary:hover {
+      background: #d1d5db;
+    }
+
+    .widget-btn--outline {
+      background: transparent;
+      border: 1px solid #d1d5db;
+      color: #374151;
+    }
+
+    .widget-btn--outline:hover {
+      background: #f9fafb;
+    }
+
+    .widget-error {
+      font-size: 12px;
+      color: #ef4444;
+      margin-top: 4px;
+    }
+
+    .widget-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 400px) {
+      .widget-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="widget-card">
+    <div class="widget-header">
+      <h3 class="widget-title" data-slot="title">{{title}}</h3>
+      <p class="widget-subtitle" data-slot="subtitle">{{subtitle}}</p>
+    </div>
+
+    <div class="widget-body">
+      <form class="widget-form" id="widgetForm" data-slot="fields">
+        {{#each fields}}
+        <div class="widget-field">
+          <label class="widget-field-label {{#if this.required}}widget-field-label--required{{/if}}" for="field-{{this.id}}">
+            {{this.label}}
+          </label>
+
+          {{#if (eq this.format "textarea")}}
+            <textarea
+              id="field-{{this.id}}"
+              name="{{this.id}}"
+              class="widget-textarea"
+              placeholder="{{this.placeholder}}"
+              {{#if this.required}}required{{/if}}
+            ></textarea>
+          {{else if (eq this.format "select-input")}}
+            <select
+              id="field-{{this.id}}"
+              name="{{this.id}}"
+              class="widget-select"
+              {{#if this.required}}required{{/if}}
+            >
+              <option value="">Select...</option>
+              {{#each this.options}}
+              <option value="{{this.value}}">{{this.label}}</option>
+              {{/each}}
+            </select>
+          {{else if (eq this.format "number-input")}}
+            <input
+              type="number"
+              id="field-{{this.id}}"
+              name="{{this.id}}"
+              class="widget-input"
+              placeholder="{{this.placeholder}}"
+              {{#if this.required}}required{{/if}}
+            >
+          {{else}}
+            <input
+              type="text"
+              id="field-{{this.id}}"
+              name="{{this.id}}"
+              class="widget-input"
+              placeholder="{{this.placeholder}}"
+              {{#if this.required}}required{{/if}}
+            >
+          {{/if}}
+
+          {{#if this.hint}}
+          <span class="widget-field-hint">{{this.hint}}</span>
+          {{/if}}
+        </div>
+        {{/each}}
+      </form>
+    </div>
+
+    <div class="widget-actions" data-slot="actions">
+      {{#each actions}}
+      <button
+        type="{{#if (eq this.id 'submit')}}submit{{else}}button{{/if}}"
+        class="widget-btn widget-btn--{{this.style}}"
+        data-action="{{this.id}}"
+        data-tool="{{this.toolId}}"
+        {{#if (eq this.id 'submit')}}form="widgetForm"{{/if}}
+      >
+        {{this.label}}
+      </button>
+      {{/each}}
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('widgetForm');
+
+    // Handle form submission
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+
+      const formData = new FormData(form);
+      const data = Object.fromEntries(formData.entries());
+
+      window.parent.postMessage({
+        type: 'widget-form-submit',
+        data: data
+      }, '*');
+    });
+
+    // Handle action button clicks (non-submit)
+    document.querySelectorAll('[data-action]').forEach(btn => {
+      if (btn.type === 'submit') return;
+
+      btn.addEventListener('click', () => {
+        const action = btn.dataset.action;
+        const toolId = btn.dataset.tool;
+
+        if (action === 'cancel') {
+          window.parent.postMessage({
+            type: 'widget-cancel'
+          }, '*');
+        } else {
+          const formData = new FormData(form);
+          const data = Object.fromEntries(formData.entries());
+
+          window.parent.postMessage({
+            type: 'widget-action',
+            action: action,
+            toolId: toolId,
+            data: data
+          }, '*');
+        }
+      });
+    });
+  </script>
+</body>
+</html>

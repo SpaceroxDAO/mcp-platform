@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Approval Confirmation</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#2563eb',
+            success: '#059669',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @keyframes checkmark {
+      0% { stroke-dashoffset: 100; }
+      100% { stroke-dashoffset: 0; }
+    }
+    @keyframes scale-in {
+      0% { transform: scale(0.8); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes fade-up {
+      0% { transform: translateY(10px); opacity: 0; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+    .animate-checkmark {
+      animation: checkmark 0.5s ease-out 0.2s forwards;
+      stroke-dasharray: 100;
+      stroke-dashoffset: 100;
+    }
+    .animate-scale-in {
+      animation: scale-in 0.3s ease-out forwards;
+    }
+    .animate-fade-up {
+      animation: fade-up 0.4s ease-out 0.3s forwards;
+      opacity: 0;
+    }
+    .animate-fade-up-delay {
+      animation: fade-up 0.4s ease-out 0.5s forwards;
+      opacity: 0;
+    }
+  </style>
+</head>
+<body class="bg-white antialiased">
+  <div id="app" class="max-w-md mx-auto p-6">
+    <!-- Success State -->
+    <div id="success-view" class="text-center">
+      <!-- Animated checkmark circle -->
+      <div class="animate-scale-in mb-6">
+        <div class="w-20 h-20 mx-auto bg-green-100 rounded-full flex items-center justify-center">
+          <svg class="w-10 h-10 text-success" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path class="animate-checkmark" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Title -->
+      <h1 id="title" class="animate-fade-up text-xl font-semibold text-gray-900 mb-2">
+        Contract Approved!
+      </h1>
+
+      <!-- Message -->
+      <p id="message" class="animate-fade-up text-gray-600 mb-6">
+        The contract has been successfully approved.
+      </p>
+
+      <!-- Details Card -->
+      <div id="details-card" class="animate-fade-up-delay bg-gray-50 rounded-xl p-4 mb-6 text-left">
+        <div class="space-y-3">
+          <div class="flex justify-between items-center">
+            <span class="text-sm text-gray-500">Contract</span>
+            <span id="contract-title" class="text-sm font-medium text-gray-900">-</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-sm text-gray-500">Approved By</span>
+            <span id="approved-by" class="text-sm font-medium text-gray-900">-</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-sm text-gray-500">Approved At</span>
+            <span id="approved-at" class="text-sm font-medium text-gray-900">-</span>
+          </div>
+          <div id="notifications-row" class="flex justify-between items-center hidden">
+            <span class="text-sm text-gray-500">Notifications</span>
+            <span id="notifications" class="text-sm font-medium text-green-600">
+              <span class="inline-flex items-center gap-1">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                </svg>
+                Sent
+              </span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Notes (if any) -->
+      <div id="notes-section" class="animate-fade-up-delay hidden mb-6">
+        <div class="bg-blue-50 border border-blue-100 rounded-lg p-4 text-left">
+          <div class="flex items-start gap-2">
+            <svg class="w-5 h-5 text-blue-500 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
+            </svg>
+            <div>
+              <div class="text-sm font-medium text-blue-800 mb-1">Approval Notes</div>
+              <p id="notes-text" class="text-sm text-blue-700"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="animate-fade-up-delay space-y-3">
+        <button
+          id="view-contracts-btn"
+          class="w-full bg-primary text-white font-medium py-2.5 px-4 rounded-lg hover:bg-blue-700 transition-colors"
+        >
+          View All Contracts
+        </button>
+        <button
+          id="view-details-btn"
+          class="w-full bg-gray-100 text-gray-700 font-medium py-2.5 px-4 rounded-lg hover:bg-gray-200 transition-colors"
+        >
+          View Contract Details
+        </button>
+      </div>
+    </div>
+
+    <!-- Error State (if approval failed) -->
+    <div id="error-view" class="hidden text-center">
+      <div class="w-20 h-20 mx-auto bg-red-100 rounded-full flex items-center justify-center mb-6">
+        <svg class="w-10 h-10 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </div>
+      <h1 class="text-xl font-semibold text-gray-900 mb-2">Approval Failed</h1>
+      <p id="error-message" class="text-gray-600 mb-6">Unable to approve the contract.</p>
+      <button
+        id="retry-btn"
+        class="w-full bg-primary text-white font-medium py-2.5 px-4 rounded-lg hover:bg-blue-700 transition-colors"
+      >
+        Try Again
+      </button>
+    </div>
+  </div>
+
+  <script>
+    function formatDateTime(dateStr) {
+      if (!dateStr) return '-';
+      return new Date(dateStr).toLocaleString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true
+      });
+    }
+
+    function renderSuccess(data) {
+      document.getElementById('success-view').classList.remove('hidden');
+      document.getElementById('error-view').classList.add('hidden');
+
+      // Set message
+      if (data.message) {
+        document.getElementById('message').textContent = data.message;
+      }
+
+      // Set details
+      if (data.contractTitle || data.contract?.title) {
+        document.getElementById('contract-title').textContent =
+          data.contractTitle || data.contract?.title || '-';
+      }
+
+      if (data.approval) {
+        document.getElementById('approved-by').textContent = data.approval.approvedBy || '-';
+        document.getElementById('approved-at').textContent = formatDateTime(data.approval.approvedAt);
+
+        if (data.approval.notificationsSent) {
+          document.getElementById('notifications-row').classList.remove('hidden');
+        }
+
+        if (data.approval.notes) {
+          document.getElementById('notes-section').classList.remove('hidden');
+          document.getElementById('notes-text').textContent = data.approval.notes;
+        }
+      }
+
+      // Set up action buttons
+      const contractId = data.contractId || data.contract?.id;
+
+      document.getElementById('view-contracts-btn').addEventListener('click', async () => {
+        if (window.openai?.callTool) {
+          await window.openai.callTool('get_pending_contracts', {});
+        }
+      });
+
+      document.getElementById('view-details-btn').addEventListener('click', async () => {
+        if (contractId && window.openai?.callTool) {
+          await window.openai.callTool('get_contract_details', { contractId });
+        } else if (window.openai?.sendFollowUpMessage) {
+          await window.openai.sendFollowUpMessage({
+            prompt: 'Show me the details for the contract that was just approved.'
+          });
+        }
+      });
+    }
+
+    function renderError(data) {
+      document.getElementById('success-view').classList.add('hidden');
+      document.getElementById('error-view').classList.remove('hidden');
+
+      if (data.message) {
+        document.getElementById('error-message').textContent = data.message;
+      }
+
+      const contractId = data.contractId;
+
+      document.getElementById('retry-btn').addEventListener('click', async () => {
+        if (contractId && window.openai?.callTool) {
+          await window.openai.callTool('approve_contract', { contractId });
+        } else if (window.openai?.sendFollowUpMessage) {
+          await window.openai.sendFollowUpMessage({
+            prompt: 'Please try approving the contract again.'
+          });
+        }
+      });
+    }
+
+    function init() {
+      const toolOutput = window.openai?.toolOutput || {};
+
+      if (toolOutput.success) {
+        renderSuccess(toolOutput);
+      } else {
+        renderError(toolOutput);
+      }
+    }
+
+    // Wait for window.openai to be available
+    if (window.openai) {
+      init();
+    } else {
+      window.addEventListener('openai:ready', init);
+      setTimeout(init, 1000);
+    }
+  </script>
+</body>
+</html>
