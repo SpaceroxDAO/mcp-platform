@@ -10,13 +10,30 @@
 // Legal Ops Demo (Original)
 // =============================================================================
 
+// Date utilities
+export * from "./date-utils.js";
+
+// Demo Scenarios (for different demo presentations)
+export {
+  type DemoScenarioType,
+  type ScenarioConfig,
+  getScenarioConfig,
+  availableScenarios,
+  generateBusyDayScenario,
+  generateUnderControlScenario,
+  generateFireDrillScenario,
+} from "./demo-scenarios.js";
+
 // Data sources
 export {
   demoDataSources,
   demoContracts,
+  generateDemoContracts,
+  refreshContractDates,
   getContractsByStatus,
   getContractById,
   getPendingContracts,
+  updateContractStatus,
   type DemoContract,
 } from "./data-sources.js";
 
@@ -37,6 +54,8 @@ export {
   // Data sources and tickets
   itHelpdeskDataSources,
   itTickets,
+  generateITTickets,
+  refreshTicketDates,
   getTicketsByStatus,
   getTicketById,
   getOpenTickets,

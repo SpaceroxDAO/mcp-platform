@@ -51,6 +51,7 @@ export {
   getContractsByStatus,
   getContractById,
   getPendingContracts,
+  updateContractStatus,
   type DemoContract,
 
   // Legal Ops Demo - Tools

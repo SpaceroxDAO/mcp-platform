@@ -141,3 +141,71 @@ export function EmptyState({ icon, title, description, action }: EmptyStateProps
     </Card>
   );
 }
+
+// Network error component for API failures
+interface NetworkErrorProps {
+  title?: string;
+  message?: string;
+  onRetry?: () => void;
+}
+
+export function NetworkError({
+  title = "Connection Error",
+  message = "Unable to connect to the server. Please check your connection and try again.",
+  onRetry,
+}: NetworkErrorProps) {
+  return (
+    <Card className="border-destructive/50 bg-destructive/5">
+      <CardContent className="flex flex-col items-center justify-center py-10 text-center">
+        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 mb-4">
+          <AlertTriangle className="h-6 w-6 text-destructive" />
+        </div>
+        <h3 className="font-semibold mb-1">{title}</h3>
+        <p className="text-sm text-muted-foreground mb-4 max-w-sm">{message}</p>
+        {onRetry && (
+          <Button variant="outline" size="sm" onClick={onRetry}>
+            <RefreshCw className="mr-2 h-4 w-4" />
+            Retry Connection
+          </Button>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+// Loading error - for when data fails to load
+interface LoadingErrorProps {
+  resource?: string;
+  onRetry?: () => void;
+}
+
+export function LoadingError({ resource = "data", onRetry }: LoadingErrorProps) {
+  return (
+    <div className="flex flex-col items-center justify-center py-8 text-center">
+      <AlertTriangle className="h-8 w-8 text-muted-foreground mb-3" />
+      <p className="text-sm text-muted-foreground mb-3">
+        Failed to load {resource}
+      </p>
+      {onRetry && (
+        <Button variant="ghost" size="sm" onClick={onRetry}>
+          <RefreshCw className="mr-2 h-4 w-4" />
+          Try Again
+        </Button>
+      )}
+    </div>
+  );
+}
+
+// Inline error message for form fields
+interface InlineErrorProps {
+  message: string;
+}
+
+export function InlineError({ message }: InlineErrorProps) {
+  return (
+    <p className="text-sm text-destructive mt-1 flex items-center gap-1">
+      <AlertTriangle className="h-3 w-3" />
+      {message}
+    </p>
+  );
+}

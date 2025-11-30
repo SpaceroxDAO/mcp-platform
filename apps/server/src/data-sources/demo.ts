@@ -9,12 +9,13 @@ import {
   getContractById,
   getContractsByStatus,
   getPendingContracts,
+  updateContractStatus,
   type DemoContract,
 } from "@mcp-platform/shared";
 
 // Re-export the demo data types and functions
 export type { DemoContract };
-export { demoContracts, getContractById, getContractsByStatus, getPendingContracts };
+export { demoContracts, getContractById, getContractsByStatus, getPendingContracts, updateContractStatus };
 
 /**
  * Contract filtering options
@@ -117,8 +118,8 @@ export function approveContract(
   const approvedAt = new Date().toISOString();
   const approvedBy = "Demo User";
 
-  // In production, we'd update the database here
-  // For demo, we just return success
+  // Actually update the contract status in memory
+  updateContractStatus(contractId, "approved");
 
   const notificationMsg = options?.notifyParties !== false
     ? " Notification emails have been sent to all parties."

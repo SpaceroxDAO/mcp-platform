@@ -174,12 +174,16 @@ export async function getDataSource(id: string): Promise<DataSource | null> {
  */
 export async function getDashboardStats(): Promise<DashboardStats> {
   await delay(100);
+  const allTools = [...demoTools, ...itHelpdeskTools];
+  const allUIComponents = [...demoUIComponents, ...itHelpdeskUIComponents];
+  const allDataSources = [...demoDataSources, ...itHelpdeskDataSources];
+
   return {
-    totalTools: demoTools.length,
-    totalUIComponents: demoUIComponents.length,
-    totalDataSources: demoDataSources.length,
-    apiCallsToday: 1247,
-    activeServers: 1,
+    totalTools: allTools.length,
+    totalUIComponents: allUIComponents.length,
+    totalDataSources: allDataSources.length,
+    apiCallsToday: 0, // Not tracked in demo mode
+    activeServers: 2, // Legal Ops + IT Helpdesk
   };
 }
 

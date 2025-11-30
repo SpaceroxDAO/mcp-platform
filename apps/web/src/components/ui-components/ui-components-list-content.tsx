@@ -14,6 +14,7 @@ import {
   Copy,
   Trash2,
   Wrench,
+  ArrowLeft,
 } from "lucide-react";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -131,8 +132,13 @@ export function UIComponentsListContent({ serverId }: UIComponentsListContentPro
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex items-center gap-4">
+        <Button variant="ghost" size="icon" asChild>
+          <Link href={`/servers/${serverId}`}>
+            <ArrowLeft className="h-4 w-4" />
+          </Link>
+        </Button>
+        <div className="flex-1">
           <h1 className="text-2xl font-bold">UI Components</h1>
           <p className="text-muted-foreground">
             Design how tool results appear in ChatGPT

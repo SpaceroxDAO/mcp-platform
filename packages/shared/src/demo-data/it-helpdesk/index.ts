@@ -6,6 +6,8 @@
 export {
   itHelpdeskDataSources,
   itTickets,
+  generateITTickets,
+  refreshTicketDates,
   getTicketsByStatus,
   getTicketById,
   getOpenTickets,

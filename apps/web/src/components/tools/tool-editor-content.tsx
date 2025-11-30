@@ -680,7 +680,7 @@ export function ToolEditorContent({ serverId, toolId }: ToolEditorContentProps) 
                       </strong>
                     </p>
                     <Button variant="link" size="sm" className="px-0" asChild>
-                      <Link href={`/ui-components/${formData.uiComponentId}`}>
+                      <Link href={`/servers/${serverId}/ui-components/${formData.uiComponentId}`}>
                         Edit component →
                       </Link>
                     </Button>

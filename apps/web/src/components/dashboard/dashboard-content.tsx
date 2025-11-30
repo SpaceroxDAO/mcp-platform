@@ -14,6 +14,7 @@ import {
   AlertCircle,
   Clock,
 } from "lucide-react";
+// Note: Wrench and Palette are used in stats display, Activity in quick actions
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -210,21 +211,15 @@ export function DashboardContent() {
               </a>
             </Button>
             <Button variant="outline" className="w-full justify-start" asChild>
-              <Link href="/servers/demo-server">
+              <Link href="/servers">
                 <Server className="mr-2 h-4 w-4" />
-                Configure Server
+                View All Servers
               </Link>
             </Button>
             <Button variant="outline" className="w-full justify-start" asChild>
-              <Link href="/tools">
-                <Wrench className="mr-2 h-4 w-4" />
-                Manage Tools
-              </Link>
-            </Button>
-            <Button variant="outline" className="w-full justify-start" asChild>
-              <Link href="/ui-components">
-                <Palette className="mr-2 h-4 w-4" />
-                Edit UI Components
+              <Link href="/demo">
+                <Activity className="mr-2 h-4 w-4" />
+                Demo Guide
               </Link>
             </Button>
             <Separator className="my-3" />
@@ -235,7 +230,7 @@ export function DashboardContent() {
                 rel="noopener noreferrer"
               >
                 <FileText className="mr-2 h-4 w-4" />
-                View Documentation
+                View MCP Documentation
               </a>
             </Button>
           </CardContent>

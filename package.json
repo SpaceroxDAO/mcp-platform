@@ -10,7 +10,15 @@
     "build": "npm run build --workspaces --if-present",
     "dev": "npm run dev --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present",
-    "clean": "rm -rf node_modules packages/*/node_modules apps/*/node_modules"
+    "clean": "rm -rf node_modules packages/*/node_modules apps/*/node_modules",
+    "test:navigation": "npx tsx scripts/test-navigation.ts",
+    "test:api": "npx tsx scripts/test-api.ts",
+    "test:mcp": "npx tsx scripts/test-mcp.ts",
+    "test:ui-components": "npx tsx scripts/test-ui-components.ts",
+    "test:dashboard": "npx tsx scripts/test-dashboard.ts",
+    "test": "npm run test:navigation && npm run test:api && npm run test:mcp && npm run test:ui-components && npm run test:dashboard",
+    "refresh-demo-data": "npx tsx scripts/refresh-demo-dates.ts",
+    "reset-demo": "npm run build && npm run refresh-demo-data"
   },
   "engines": {
     "node": ">=18.0.0"

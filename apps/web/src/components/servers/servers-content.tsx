@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import {
   Server,
@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ErrorDisplay } from "@/components/error-boundary";
 
 import { getServers, type ServerStatus } from "@/lib/api";
 import { toast } from "sonner";
@@ -51,19 +52,26 @@ function getStatusBadge(status: ServerStatus["status"]) {
 export function ServersContent() {
   const [servers, setServers] = useState<ServerStatus[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
 
-  useEffect(() => {
-    async function loadData() {
-      try {
-        const serversData = await getServers();
-        setServers(serversData);
-      } finally {
-        setLoading(false);
-      }
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const serversData = await getServers();
+      setServers(serversData);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load servers");
+      console.error("Error loading servers:", err);
+    } finally {
+      setLoading(false);
     }
-    loadData();
   }, []);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   const copyEndpoint = (endpoint: string) => {
     navigator.clipboard.writeText(endpoint);
@@ -92,6 +100,26 @@ export function ServersContent() {
             </Card>
           ))}
         </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="space-y-6">
+        <div className="flex justify-between items-center">
+          <div>
+            <h2 className="text-2xl font-bold tracking-tight">MCP Servers</h2>
+            <p className="text-muted-foreground">
+              Manage your MCP server configurations for ChatGPT
+            </p>
+          </div>
+        </div>
+        <ErrorDisplay
+          title="Couldn't load servers"
+          message={error}
+          onRetry={loadData}
+        />
       </div>
     );
   }
@@ -135,10 +163,8 @@ export function ServersContent() {
                 Cancel
               </Button>
               <Button
-                onClick={() => {
-                  toast.info("Server creation coming soon!");
-                  setCreateDialogOpen(false);
-                }}
+                disabled
+                title="Server creation will be available in a future release"
               >
                 Create Server
               </Button>
@@ -193,8 +219,8 @@ export function ServersContent() {
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
-                      className="text-destructive"
-                      onClick={() => toast.info("Delete coming soon!")}
+                      className="text-muted-foreground cursor-not-allowed opacity-50"
+                      disabled
                     >
                       <Trash2 className="mr-2 h-4 w-4" />
                       Delete

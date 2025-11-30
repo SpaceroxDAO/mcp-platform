@@ -313,13 +313,12 @@ export function ToolTestPanel({ tool, onClose, uiComponents }: ToolTestPanelProp
                           <div className="bg-muted px-3 py-2 text-xs text-muted-foreground border-b">
                             Rendered with: {uiComponent.name}
                           </div>
-                          <div className="p-4 bg-white min-h-[200px]">
-                            <p className="text-sm text-muted-foreground text-center py-8">
-                              UI Preview coming soon...
-                              <br />
-                              <span className="text-xs">
-                                This would render the {uiComponent.id} component
-                              </span>
+                          <div className="p-4 bg-white min-h-[200px] flex flex-col items-center justify-center">
+                            <p className="text-sm text-muted-foreground text-center">
+                              Component: <code className="px-1.5 py-0.5 bg-muted rounded text-xs">{uiComponent.id}</code>
+                            </p>
+                            <p className="text-xs text-muted-foreground mt-2 text-center">
+                              Use the Chat Test Harness for full UI rendering
                             </p>
                           </div>
                         </div>

@@ -48,27 +48,18 @@ const navigationItems = [
     icon: Server,
   },
   {
-    title: "Tools",
-    href: "/tools",
-    icon: Wrench,
-  },
-  {
-    title: "UI Components",
-    href: "/ui-components",
-    icon: Palette,
-  },
-  {
-    title: "Data Sources",
-    href: "/data-sources",
-    icon: Database,
+    title: "Demo Guide",
+    href: "/demo",
+    icon: HelpCircle,
   },
 ];
 
-const settingsItems = [
+const settingsItems: { title: string; href: string; icon: typeof Settings; comingSoon?: boolean }[] = [
   {
     title: "Settings",
     href: "/settings",
     icon: Settings,
+    comingSoon: true,
   },
 ];
 
@@ -121,12 +112,20 @@ export function AppSidebar() {
             <SidebarMenu>
               {settingsItems.map((item) => (
                 <SidebarMenuItem key={item.href}>
-                  <SidebarMenuButton asChild isActive={isActive(item.href)}>
-                    <Link href={item.href}>
+                  {item.comingSoon ? (
+                    <SidebarMenuButton disabled className="opacity-50 cursor-not-allowed">
                       <item.icon className="h-4 w-4" />
                       <span>{item.title}</span>
-                    </Link>
-                  </SidebarMenuButton>
+                      <span className="ml-auto text-xs text-muted-foreground">Soon</span>
+                    </SidebarMenuButton>
+                  ) : (
+                    <SidebarMenuButton asChild isActive={isActive(item.href)}>
+                      <Link href={item.href}>
+                        <item.icon className="h-4 w-4" />
+                        <span>{item.title}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  )}
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>
@@ -142,11 +141,11 @@ export function AppSidebar() {
                 <SidebarMenuButton className="w-full">
                   <Avatar className="h-6 w-6">
                     <AvatarImage src="/avatars/user.png" />
-                    <AvatarFallback className="text-xs">JD</AvatarFallback>
+                    <AvatarFallback className="text-xs">DU</AvatarFallback>
                   </Avatar>
                   <div className="flex flex-1 flex-col text-left text-sm">
-                    <span className="font-medium">John Doe</span>
-                    <span className="text-xs text-muted-foreground">Acme Corp</span>
+                    <span className="font-medium">Demo User</span>
+                    <span className="text-xs text-muted-foreground">Demo Organization</span>
                   </div>
                   <ChevronDown className="h-4 w-4 text-muted-foreground" />
                 </SidebarMenuButton>

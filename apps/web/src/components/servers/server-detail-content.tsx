@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import {
   Server,
@@ -41,6 +41,7 @@ import {
 } from "@/lib/api";
 import { type Tool, type UIComponent, type DataSource } from "@mcp-platform/shared";
 import { toast } from "sonner";
+import { ErrorDisplay } from "@/components/error-boundary";
 
 interface ServerDetailContentProps {
   serverId: string;
@@ -52,27 +53,34 @@ export function ServerDetailContent({ serverId }: ServerDetailContentProps) {
   const [uiComponents, setUIComponents] = useState<UIComponent[]>([]);
   const [dataSources, setDataSources] = useState<DataSource[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
 
-  useEffect(() => {
-    async function loadData() {
-      try {
-        const [serverData, toolsData, componentsData, sourcesData] = await Promise.all([
-          getServer(serverId),
-          getTools(),
-          getUIComponents(),
-          getDataSources(),
-        ]);
-        setServer(serverData);
-        setTools(toolsData);
-        setUIComponents(componentsData);
-        setDataSources(sourcesData);
-      } finally {
-        setLoading(false);
-      }
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [serverData, toolsData, componentsData, sourcesData] = await Promise.all([
+        getServer(serverId),
+        getTools(),
+        getUIComponents(),
+        getDataSources(),
+      ]);
+      setServer(serverData);
+      setTools(toolsData);
+      setUIComponents(componentsData);
+      setDataSources(sourcesData);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load server data");
+      console.error("Error loading server data:", err);
+    } finally {
+      setLoading(false);
     }
-    loadData();
   }, [serverId]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   const copyEndpoint = () => {
     if (server) {
@@ -109,6 +117,26 @@ export function ServerDetailContent({ serverId }: ServerDetailContentProps) {
             </div>
           </CardContent>
         </Card>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" asChild>
+            <Link href="/servers">
+              <ArrowLeft className="h-4 w-4" />
+            </Link>
+          </Button>
+          <h1 className="text-2xl font-bold">Server Configuration</h1>
+        </div>
+        <ErrorDisplay
+          title="Couldn't load server"
+          message={error}
+          onRetry={loadData}
+        />
       </div>
     );
   }
@@ -339,7 +367,7 @@ export function ServerDetailContent({ serverId }: ServerDetailContentProps) {
                       </TableCell>
                       <TableCell className="text-right">
                         <Button variant="ghost" size="sm" asChild>
-                          <Link href={`/tools/${tool.id}`}>Edit</Link>
+                          <Link href={`/servers/${serverId}/tools/${tool.id}`}>Edit</Link>
                         </Button>
                       </TableCell>
                     </TableRow>
@@ -395,7 +423,7 @@ export function ServerDetailContent({ serverId }: ServerDetailContentProps) {
                       </TableCell>
                       <TableCell className="text-right">
                         <Button variant="ghost" size="sm" asChild>
-                          <Link href={`/ui-components/${component.id}`}>Edit</Link>
+                          <Link href={`/servers/${serverId}/ui-components/${component.id}`}>Edit</Link>
                         </Button>
                       </TableCell>
                     </TableRow>
@@ -455,8 +483,8 @@ export function ServerDetailContent({ serverId }: ServerDetailContentProps) {
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button variant="ghost" size="sm" asChild>
-                          <Link href={`/data-sources/${source.id}`}>Configure</Link>
+                        <Button variant="ghost" size="sm" disabled className="opacity-50">
+                          Configure
                         </Button>
                       </TableCell>
                     </TableRow>
@@ -475,9 +503,10 @@ export function ServerDetailContent({ serverId }: ServerDetailContentProps) {
               <CardDescription>Configure server behavior and branding</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="flex items-center justify-center py-12 text-muted-foreground">
-                <Settings className="h-8 w-8 mr-2" />
-                <span>Settings panel coming soon</span>
+              <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
+                <Settings className="h-8 w-8 mb-3" />
+                <p className="font-medium">Server settings are managed via configuration</p>
+                <p className="text-sm mt-1">Edit the server config in the shared package to modify settings</p>
               </div>
             </CardContent>
           </Card>
@@ -491,9 +520,10 @@ export function ServerDetailContent({ serverId }: ServerDetailContentProps) {
               <CardDescription>Real-time server activity and errors</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="flex items-center justify-center py-12 text-muted-foreground">
-                <FileText className="h-8 w-8 mr-2" />
-                <span>Logs viewer coming soon</span>
+              <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
+                <FileText className="h-8 w-8 mb-3" />
+                <p className="font-medium">Server logs are available in the terminal</p>
+                <p className="text-sm mt-1">Run the server with npm run dev to view real-time logs</p>
               </div>
             </CardContent>
           </Card>
