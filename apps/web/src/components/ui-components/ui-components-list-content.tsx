@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import {
   Plus,
@@ -38,10 +38,10 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
-import { getUIComponents, getTools } from "@/lib/api";
-import { type UIComponent, type Tool } from "@mcp-platform/shared";
+import { type UIComponent } from "@mcp-platform/shared";
 import { toast } from "sonner";
 import { CreateComponentDialog } from "./create-component-dialog";
+import { useDemoDataStore } from "@/lib/demo-data-store";
 
 interface UIComponentsListContentProps {
   serverId: string;
@@ -62,27 +62,19 @@ const templateColors: Record<string, string> = {
 };
 
 export function UIComponentsListContent({ serverId }: UIComponentsListContentProps) {
-  const [components, setComponents] = useState<UIComponent[]>([]);
-  const [tools, setTools] = useState<Tool[]>([]);
-  const [loading, setLoading] = useState(true);
+  const {
+    getUIComponentsForServer,
+    getToolsForServer,
+    addUIComponent,
+    deleteUIComponent,
+    isLoaded,
+  } = useDemoDataStore();
+
   const [createOpen, setCreateOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<UIComponent | null>(null);
 
-  useEffect(() => {
-    async function loadData() {
-      try {
-        const [componentsData, toolsData] = await Promise.all([
-          getUIComponents(),
-          getTools(),
-        ]);
-        setComponents(componentsData);
-        setTools(toolsData);
-      } finally {
-        setLoading(false);
-      }
-    }
-    loadData();
-  }, []);
+  const components = getUIComponentsForServer(serverId);
+  const tools = getToolsForServer(serverId);
 
   const getToolsUsingComponent = (componentId: string) => {
     return tools.filter((t) => t.uiComponentId === componentId);
@@ -98,8 +90,7 @@ export function UIComponentsListContent({ serverId }: UIComponentsListContentPro
       return;
     }
 
-    // In production, this would call an API
-    setComponents((prev) => prev.filter((c) => c.id !== deleteTarget.id));
+    deleteUIComponent(deleteTarget.id);
     toast.success("Component deleted");
     setDeleteTarget(null);
   };
@@ -112,16 +103,16 @@ export function UIComponentsListContent({ serverId }: UIComponentsListContentPro
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
-    setComponents((prev) => [...prev, newComponent]);
+    addUIComponent(newComponent, serverId);
     toast.success("Component duplicated");
   };
 
   const handleComponentCreated = (component: UIComponent) => {
-    setComponents((prev) => [...prev, component]);
+    addUIComponent(component, serverId);
     setCreateOpen(false);
   };
 
-  if (loading) {
+  if (!isLoaded) {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="animate-pulse text-muted-foreground">Loading...</div>

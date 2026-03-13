@@ -14,21 +14,85 @@ import {
   getTicketsByAssignee,
 } from "@mcp-platform/shared";
 
+// Demo PTO requests data for HR Ops scenario
+const demoPTORequests = [
+  {
+    id: "pto-001",
+    employeeId: "emp-001",
+    employeeName: "Alice Johnson",
+    employeeEmail: "alice@company.com",
+    department: "Engineering",
+    type: "vacation",
+    startDate: "2025-01-15",
+    endDate: "2025-01-22",
+    days: 6,
+    status: "pending",
+    reason: "Family vacation",
+    submittedAt: "2025-01-02T10:30:00Z",
+  },
+  {
+    id: "pto-002",
+    employeeId: "emp-002",
+    employeeName: "Bob Smith",
+    employeeEmail: "bob@company.com",
+    department: "Sales",
+    type: "sick",
+    startDate: "2025-01-10",
+    endDate: "2025-01-10",
+    days: 1,
+    status: "pending",
+    reason: "Medical appointment",
+    submittedAt: "2025-01-08T08:00:00Z",
+  },
+  {
+    id: "pto-003",
+    employeeId: "emp-003",
+    employeeName: "Carol Davis",
+    employeeEmail: "carol@company.com",
+    department: "Marketing",
+    type: "personal",
+    startDate: "2025-01-20",
+    endDate: "2025-01-21",
+    days: 2,
+    status: "pending",
+    reason: "Personal matters",
+    submittedAt: "2025-01-05T14:15:00Z",
+  },
+];
+
 /**
  * API route for testing tools
  *
  * This simulates calling tools against the demo data source.
  * In production, this would forward requests to the actual MCP server.
+ *
+ * For dynamically created tools (via the UI), the client passes a mockResponse
+ * which gets returned directly. This enables no-code onboarding of new MCP servers.
  */
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { toolId, inputs = {} } = body;
+    const { toolId, inputs = {}, mockResponse } = body;
 
     // Simulate some latency
     await new Promise((resolve) => setTimeout(resolve, 200 + Math.random() * 300));
 
-    // Execute based on tool ID
+    // If a mockResponse is provided (from a dynamically created tool), return it directly
+    // This enables no-code onboarding - tools defined via UI can include mock data
+    if (mockResponse !== undefined) {
+      return NextResponse.json({
+        success: true,
+        ...mockResponse,
+        _meta: {
+          source: "mockResponse",
+          toolId,
+          inputs,
+          timestamp: new Date().toISOString(),
+        },
+      });
+    }
+
+    // Execute based on tool ID (legacy hardcoded handlers)
     switch (toolId) {
       case "get_pending_contracts": {
         let contracts = getPendingContracts();
@@ -339,6 +403,172 @@ export async function POST(request: NextRequest) {
         });
       }
 
+      // =========================================
+      // HR Ops Tools
+      // =========================================
+
+      case "get_pto_requests": {
+        let requests = [...demoPTORequests];
+
+        // Apply filters
+        if (inputs.status) {
+          requests = requests.filter((r) => r.status === inputs.status);
+        }
+        if (inputs.department) {
+          requests = requests.filter((r) =>
+            r.department.toLowerCase().includes(inputs.department.toLowerCase())
+          );
+        }
+        if (inputs.type) {
+          requests = requests.filter((r) => r.type === inputs.type);
+        }
+        if (inputs.limit) {
+          requests = requests.slice(0, inputs.limit);
+        }
+
+        return NextResponse.json({
+          success: true,
+          count: requests.length,
+          requests: requests.map((r) => ({
+            id: r.id,
+            employeeName: r.employeeName,
+            employeeEmail: r.employeeEmail,
+            department: r.department,
+            type: r.type,
+            startDate: r.startDate,
+            endDate: r.endDate,
+            days: r.days,
+            status: r.status,
+            reason: r.reason,
+            submittedAt: r.submittedAt,
+          })),
+        });
+      }
+
+      case "approve_pto_request": {
+        if (!inputs.requestId) {
+          return NextResponse.json(
+            { success: false, error: "requestId is required" },
+            { status: 400 }
+          );
+        }
+
+        const request = demoPTORequests.find((r) => r.id === inputs.requestId);
+        if (!request) {
+          return NextResponse.json({
+            success: false,
+            error: `PTO request ${inputs.requestId} not found`,
+          });
+        }
+
+        if (request.status !== "pending") {
+          return NextResponse.json({
+            success: false,
+            error: `PTO request is not pending (current status: ${request.status})`,
+          });
+        }
+
+        // Simulate approval
+        return NextResponse.json({
+          success: true,
+          message: `PTO request for ${request.employeeName} approved successfully`,
+          requestId: request.id,
+          employee: {
+            name: request.employeeName,
+            email: request.employeeEmail,
+            department: request.department,
+          },
+          timeOff: {
+            type: request.type,
+            startDate: request.startDate,
+            endDate: request.endDate,
+            days: request.days,
+          },
+          approval: {
+            approvedBy: "Demo Manager",
+            approvedAt: new Date().toISOString(),
+            notes: inputs.approvalNotes || null,
+            notificationSent: inputs.notifyEmployee !== false,
+          },
+        });
+      }
+
+      case "get_employee_profile": {
+        if (!inputs.employeeId && !inputs.email) {
+          return NextResponse.json(
+            { success: false, error: "employeeId or email is required" },
+            { status: 400 }
+          );
+        }
+
+        // Find employee from PTO requests data
+        const employeeRequest = demoPTORequests.find(
+          (r) => r.employeeId === inputs.employeeId || r.employeeEmail === inputs.email
+        );
+
+        if (!employeeRequest) {
+          return NextResponse.json({
+            found: false,
+            message: `Employee not found`,
+          });
+        }
+
+        // Return mock employee profile based on PTO data
+        return NextResponse.json({
+          found: true,
+          employee: {
+            id: employeeRequest.employeeId,
+            name: employeeRequest.employeeName,
+            email: employeeRequest.employeeEmail,
+            department: employeeRequest.department,
+            title: "Team Member",
+            startDate: "2023-01-15",
+            manager: "Demo Manager",
+            ptoBalance: {
+              vacation: 15,
+              sick: 10,
+              personal: 3,
+            },
+          },
+        });
+      }
+
+      case "search_employees": {
+        let employees = demoPTORequests.map((r) => ({
+          id: r.employeeId,
+          name: r.employeeName,
+          email: r.employeeEmail,
+          department: r.department,
+        }));
+
+        // Remove duplicates
+        employees = employees.filter(
+          (emp, index, self) => self.findIndex((e) => e.id === emp.id) === index
+        );
+
+        if (inputs.query) {
+          const q = inputs.query.toLowerCase();
+          employees = employees.filter(
+            (e) =>
+              e.name.toLowerCase().includes(q) ||
+              e.email.toLowerCase().includes(q) ||
+              e.department.toLowerCase().includes(q)
+          );
+        }
+
+        if (inputs.department) {
+          employees = employees.filter((e) =>
+            e.department.toLowerCase().includes(inputs.department.toLowerCase())
+          );
+        }
+
+        return NextResponse.json({
+          success: true,
+          count: employees.length,
+          employees,
+        });
+      }
+
       default:
         return NextResponse.json(
           {
@@ -355,6 +585,11 @@ export async function POST(request: NextRequest) {
               "get_ticket_details",
               "update_ticket_status",
               "assign_ticket",
+              // HR Ops
+              "get_pto_requests",
+              "approve_pto_request",
+              "get_employee_profile",
+              "search_employees",
             ],
           },
           { status: 400 }

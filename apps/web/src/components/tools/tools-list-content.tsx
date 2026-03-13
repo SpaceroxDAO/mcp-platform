@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -41,8 +41,8 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
-import { getTools, getDataSources, getUIComponents } from "@/lib/api";
-import { type Tool, type DataSource, type UIComponent } from "@mcp-platform/shared";
+import { useDemoDataStore } from "@/lib/demo-data-store";
+import { type Tool } from "@mcp-platform/shared";
 import { toast } from "sonner";
 import { ToolTestPanel } from "./tool-test-panel";
 import { AddToolWizard } from "./add-tool-wizard";
@@ -52,40 +52,30 @@ interface ToolsListContentProps {
 }
 
 export function ToolsListContent({ serverId }: ToolsListContentProps) {
-  const [tools, setTools] = useState<Tool[]>([]);
-  const [dataSources, setDataSources] = useState<DataSource[]>([]);
-  const [uiComponents, setUIComponents] = useState<UIComponent[]>([]);
-  const [loading, setLoading] = useState(true);
+  const {
+    getToolsForServer,
+    getDataSourcesForServer,
+    getUIComponentsForServer,
+    addTool,
+    updateTool,
+    deleteTool: deleteToolFromStore,
+    isLoaded,
+  } = useDemoDataStore();
+
   const [testingTool, setTestingTool] = useState<Tool | null>(null);
   const [showAddWizard, setShowAddWizard] = useState(false);
 
-  useEffect(() => {
-    async function loadData() {
-      try {
-        const [toolsData, sourcesData, componentsData] = await Promise.all([
-          getTools(),
-          getDataSources(),
-          getUIComponents(),
-        ]);
-        setTools(toolsData);
-        setDataSources(sourcesData);
-        setUIComponents(componentsData);
-      } finally {
-        setLoading(false);
-      }
-    }
-    loadData();
-  }, []);
+  const tools = getToolsForServer(serverId);
+  const dataSources = getDataSourcesForServer(serverId);
+  const uiComponents = getUIComponentsForServer(serverId);
 
-  const toggleToolEnabled = async (toolId: string, enabled: boolean) => {
-    setTools((prev) =>
-      prev.map((t) => (t.id === toolId ? { ...t, enabled } : t))
-    );
+  const toggleToolEnabled = (toolId: string, enabled: boolean) => {
+    updateTool(toolId, { enabled });
     toast.success(`Tool ${enabled ? "enabled" : "disabled"}`);
   };
 
-  const deleteTool = async (toolId: string) => {
-    setTools((prev) => prev.filter((t) => t.id !== toolId));
+  const handleDeleteTool = (toolId: string) => {
+    deleteToolFromStore(toolId);
     toast.success("Tool deleted");
   };
 
@@ -106,7 +96,7 @@ export function ToolsListContent({ serverId }: ToolsListContentProps) {
     return component?.name || componentId;
   };
 
-  if (loading) {
+  if (!isLoaded) {
     return (
       <div className="space-y-6">
         <div className="h-8 bg-muted rounded w-48 animate-pulse" />
@@ -292,7 +282,7 @@ export function ToolsListContent({ serverId }: ToolsListContentProps) {
                               <DropdownMenuSeparator />
                               <DropdownMenuItem
                                 className="text-destructive"
-                                onClick={() => deleteTool(tool.id)}
+                                onClick={() => handleDeleteTool(tool.id)}
                               >
                                 <Trash2 className="mr-2 h-4 w-4" />
                                 Delete
@@ -324,7 +314,7 @@ export function ToolsListContent({ serverId }: ToolsListContentProps) {
           dataSources={dataSources}
           uiComponents={uiComponents}
           onToolCreated={(newTool) => {
-            setTools((prev) => [...prev, newTool]);
+            addTool(newTool, serverId);
             setShowAddWizard(false);
           }}
         />

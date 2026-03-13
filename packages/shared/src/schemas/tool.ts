@@ -103,6 +103,13 @@ export const toolSchema = z.object({
   /** Tags for filtering/searching */
   tags: z.array(z.string()).default([]),
 
+  /**
+   * Mock response data for testing without a real backend.
+   * When defined, the test harness will return this data instead of calling the actual tool.
+   * This enables no-code onboarding of new MCP servers.
+   */
+  mockResponse: z.unknown().optional(),
+
   /** Creation timestamp */
   createdAt: z.string().datetime().optional(),
 

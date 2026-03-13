@@ -8,6 +8,7 @@ import {
   type ConversationContext,
 } from "@/lib/ai-config";
 import { getTools } from "@/lib/api";
+import { type Tool } from "@mcp-platform/shared";
 
 // Types for the request/response
 interface ChatMessage {
@@ -19,6 +20,7 @@ interface ChatRequest {
   messages: ChatMessage[];
   serverId: string;
   context: ConversationContext;
+  tools?: Tool[]; // Allow client to pass tools for dynamically created servers
 }
 
 interface ToolCallResult {
@@ -46,7 +48,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const body: ChatRequest = await request.json();
-    const { messages, serverId, context } = body;
+    const { messages, serverId, context, tools: clientTools } = body;
 
     // Get server config
     const serverConfig = serverConfigs[serverId] || {
@@ -55,8 +57,11 @@ export async function POST(request: NextRequest) {
       welcomeMessage: "How can I help you today?",
     };
 
-    // Get available tools for this server
-    const tools = await getTools(serverId);
+    // Use client-provided tools if available (for dynamically created servers),
+    // otherwise fall back to API lookup
+    const tools = clientTools && clientTools.length > 0
+      ? clientTools
+      : await getTools(serverId);
     const claudeTools = tools.map(toolToClaudeFormat);
 
     // Generate system prompt with context

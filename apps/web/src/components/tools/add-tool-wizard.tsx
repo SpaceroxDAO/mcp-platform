@@ -67,8 +67,12 @@ interface DemoFunction {
   suggestedParams: DemoParam[];
 }
 
+// Special ID for creating a custom tool from scratch
+const CUSTOM_TOOL_ID = "__custom__";
+
 // Demo functions available from the demo data source
 const demoFunctions: DemoFunction[] = [
+  // Legal Ops functions
   {
     id: "get_pending_contracts",
     name: "Get Pending Contracts",
@@ -111,6 +115,49 @@ const demoFunctions: DemoFunction[] = [
       { name: "department", type: "string", description: "Department name" },
     ],
   },
+  // HR Ops functions
+  {
+    id: "get_pto_requests",
+    name: "Get PTO Requests",
+    description: "Retrieves pending time-off requests that need approval",
+    category: "query",
+    suggestedParams: [
+      { name: "status", type: "string", description: "Filter by status", enum: ["pending", "approved", "denied"] },
+      { name: "department", type: "string", description: "Filter by department" },
+      { name: "limit", type: "number", description: "Maximum results to return" },
+    ],
+  },
+  {
+    id: "get_employee_profile",
+    name: "Get Employee Profile",
+    description: "Gets detailed information about an employee",
+    category: "query",
+    suggestedParams: [
+      { name: "employeeId", type: "string", description: "The employee ID to retrieve", required: true },
+    ],
+  },
+  {
+    id: "approve_pto_request",
+    name: "Approve PTO Request",
+    description: "Approves a pending time-off request",
+    category: "action",
+    suggestedParams: [
+      { name: "requestId", type: "string", description: "The PTO request ID to approve", required: true },
+      { name: "approvalNotes", type: "string", description: "Optional notes for the approval" },
+      { name: "notifyEmployee", type: "boolean", description: "Whether to notify the employee" },
+    ],
+  },
+  {
+    id: "search_employees",
+    name: "Search Employees",
+    description: "Search employees by name, department, or role",
+    category: "query",
+    suggestedParams: [
+      { name: "query", type: "string", description: "Search query (name, email)" },
+      { name: "department", type: "string", description: "Filter by department", enum: ["Engineering", "Sales", "Marketing", "HR", "Finance"] },
+      { name: "status", type: "string", description: "Employment status", enum: ["active", "on_leave", "terminated"] },
+    ],
+  },
 ];
 
 const steps: { id: WizardStep; title: string; icon: React.ElementType }[] = [
@@ -148,6 +195,8 @@ export function AddToolWizard({
     }>
   >([]);
   const [selectedUIComponent, setSelectedUIComponent] = useState<string>("");
+  const [mockResponseJson, setMockResponseJson] = useState<string>("");
+  const [mockResponseError, setMockResponseError] = useState<string>("");
   const [saving, setSaving] = useState(false);
 
   const currentStepIndex = steps.findIndex((s) => s.id === currentStep);
@@ -162,6 +211,20 @@ export function AddToolWizard({
   };
 
   const handleFunctionSelect = (functionId: string) => {
+    // Handle custom tool creation
+    if (functionId === CUSTOM_TOOL_ID) {
+      setSelectedFunction(CUSTOM_TOOL_ID);
+      setToolConfig({
+        id: "",
+        name: "",
+        description: "",
+        category: "query",
+      });
+      setParameters([]);
+      setCurrentStep("config");
+      return;
+    }
+
     const func = demoFunctions.find((f) => f.id === functionId);
     if (func) {
       setSelectedFunction(functionId);
@@ -223,6 +286,18 @@ export function AddToolWizard({
         }
       });
 
+      // Parse mock response if provided
+      let mockResponse: unknown = undefined;
+      if (mockResponseJson.trim()) {
+        try {
+          mockResponse = JSON.parse(mockResponseJson);
+        } catch {
+          toast.error("Invalid JSON in mock response");
+          setSaving(false);
+          return;
+        }
+      }
+
       const newTool: Tool = {
         id: toolConfig.id,
         name: toolConfig.name,
@@ -238,6 +313,7 @@ export function AddToolWizard({
         },
         tags: [],
         enabled: true,
+        mockResponse, // Include mock response for no-code testing
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
@@ -262,6 +338,8 @@ export function AddToolWizard({
     setToolConfig({ id: "", name: "", description: "", category: "query" });
     setParameters([]);
     setSelectedUIComponent("");
+    setMockResponseJson("");
+    setMockResponseError("");
   };
 
   const handleClose = () => {
@@ -347,6 +425,32 @@ export function AddToolWizard({
               </div>
 
               <div className="grid gap-3">
+                {/* Option to skip data source selection */}
+                <Card
+                  className={`cursor-pointer transition-colors hover:border-primary ${
+                    selectedSource === "demo" ? "border-primary bg-primary/5" : ""
+                  }`}
+                  onClick={() => handleSourceSelect("demo")}
+                >
+                  <CardHeader className="py-3">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <Database className="h-5 w-5 text-muted-foreground" />
+                        <div>
+                          <CardTitle className="text-base">Demo Data Source</CardTitle>
+                          <CardDescription className="text-xs">
+                            Use built-in demo data for testing and development
+                          </CardDescription>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Badge variant="outline">demo</Badge>
+                        <Badge className="bg-green-500">connected</Badge>
+                      </div>
+                    </div>
+                  </CardHeader>
+                </Card>
+
                 {dataSources.map((source) => (
                   <Card
                     key={source.id}
@@ -390,12 +494,39 @@ export function AddToolWizard({
               <div className="flex items-start gap-2 p-3 bg-blue-50 rounded-lg text-sm text-blue-800">
                 <Info className="h-4 w-4 mt-0.5 text-blue-600" />
                 <p>
-                  Choose what this tool does. For the demo data source, select from
-                  available functions. In production, you&apos;d define custom API endpoints.
+                  Choose what this tool does. Create a custom tool from scratch, or select
+                  from available demo functions.
                 </p>
               </div>
 
               <div className="grid gap-3">
+                {/* Custom Tool Creation Option */}
+                <Card
+                  className={`cursor-pointer transition-colors hover:border-primary border-2 border-dashed ${
+                    selectedFunction === CUSTOM_TOOL_ID ? "border-primary bg-primary/5" : "border-muted"
+                  }`}
+                  onClick={() => handleFunctionSelect(CUSTOM_TOOL_ID)}
+                >
+                  <CardHeader className="py-3">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-purple-500 to-blue-500 flex items-center justify-center">
+                          <Sparkles className="h-5 w-5 text-white" />
+                        </div>
+                        <div>
+                          <CardTitle className="text-base">Create Custom Tool</CardTitle>
+                          <CardDescription className="text-xs">
+                            Define your own tool from scratch with custom parameters and mock data
+                          </CardDescription>
+                        </div>
+                      </div>
+                      <Badge className="bg-purple-500">new</Badge>
+                    </div>
+                  </CardHeader>
+                </Card>
+
+                <Separator className="my-2" />
+
                 {demoFunctions.map((func) => (
                   <Card
                     key={func.id}
@@ -601,6 +732,68 @@ export function AddToolWizard({
                   </div>
                 )}
               </div>
+
+              <Separator />
+
+              {/* Mock Response Data */}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="font-medium">Mock Response Data</h3>
+                    <p className="text-xs text-muted-foreground">
+                      Define sample data for testing without a real backend
+                    </p>
+                  </div>
+                  <Badge variant="secondary">Optional</Badge>
+                </div>
+
+                <div className="flex items-start gap-2 p-3 bg-amber-50 rounded-lg text-sm text-amber-800">
+                  <Sparkles className="h-4 w-4 mt-0.5 text-amber-600" />
+                  <p>
+                    <strong>No-code testing:</strong> Define mock data here to test your tool
+                    in the chat harness without connecting to a real backend. Perfect for demos
+                    and prototyping.
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="mockResponse">Mock Response (JSON)</Label>
+                  <Textarea
+                    id="mockResponse"
+                    value={mockResponseJson}
+                    onChange={(e) => {
+                      setMockResponseJson(e.target.value);
+                      // Validate JSON on change
+                      if (e.target.value.trim()) {
+                        try {
+                          JSON.parse(e.target.value);
+                          setMockResponseError("");
+                        } catch {
+                          setMockResponseError("Invalid JSON format");
+                        }
+                      } else {
+                        setMockResponseError("");
+                      }
+                    }}
+                    placeholder={`{
+  "count": 3,
+  "items": [
+    { "id": "item-001", "name": "Sample Item 1", "status": "active" },
+    { "id": "item-002", "name": "Sample Item 2", "status": "pending" }
+  ]
+}`}
+                    rows={8}
+                    className="font-mono text-sm"
+                  />
+                  {mockResponseError && (
+                    <p className="text-xs text-red-500">{mockResponseError}</p>
+                  )}
+                  <p className="text-xs text-muted-foreground">
+                    This data will be returned when the tool is called in the test harness.
+                    Leave empty to use built-in demo data handlers (if available).
+                  </p>
+                </div>
+              </div>
             </div>
           )}
 
@@ -697,7 +890,9 @@ export function AddToolWizard({
                   <div className="space-y-1">
                     <Label className="text-xs text-muted-foreground">Data Source</Label>
                     <p className="text-sm">
-                      {dataSources.find((s) => s.id === selectedSource)?.name || "-"}
+                      {selectedSource === "demo"
+                        ? "Demo Data Source"
+                        : dataSources.find((s) => s.id === selectedSource)?.name || "-"}
                     </p>
                   </div>
                 </div>
@@ -748,6 +943,23 @@ export function AddToolWizard({
                       : "Default (Text)"}
                   </p>
                 </div>
+
+                {mockResponseJson.trim() && (
+                  <>
+                    <Separator />
+                    <div className="space-y-2">
+                      <Label className="text-xs text-muted-foreground flex items-center gap-2">
+                        Mock Response Data
+                        <Badge variant="secondary" className="text-[10px]">
+                          Configured
+                        </Badge>
+                      </Label>
+                      <pre className="text-xs bg-muted p-3 rounded overflow-auto max-h-32 font-mono">
+                        {mockResponseJson}
+                      </pre>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           )}

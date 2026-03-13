@@ -27,7 +27,7 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { Separator } from "@/components/ui/separator";
-import { getTools, getUIComponents } from "@/lib/api";
+import { useDemoDataStore } from "@/lib/demo-data-store";
 import { type Tool, type UIComponent } from "@mcp-platform/shared";
 import {
   type ConversationContext,
@@ -80,6 +80,12 @@ export function TestHarnessContent({ serverId }: TestHarnessContentProps) {
     welcomeMessage: "How can I help you today?",
   };
 
+  const {
+    getToolsForServer,
+    getUIComponentsForServer,
+    isLoaded,
+  } = useDemoDataStore();
+
   const [messages, setMessages] = useState<Message[]>([
     {
       id: "welcome",
@@ -90,12 +96,14 @@ export function TestHarnessContent({ serverId }: TestHarnessContentProps) {
   ]);
   const [input, setInput] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
-  const [tools, setTools] = useState<Tool[]>([]);
-  const [uiComponents, setUiComponents] = useState<UIComponent[]>([]);
   const [showDebug, setShowDebug] = useState(true);
   const [aiEnabled, setAiEnabled] = useState(true);
   const [aiError, setAiError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Get tools and UI components from demo store
+  const tools = isLoaded ? getToolsForServer(serverId) : [];
+  const uiComponents = isLoaded ? getUIComponentsForServer(serverId) : [];
 
   // Conversation context for Claude
   const [conversationContext, setConversationContext] = useState<ConversationContext>({
@@ -103,19 +111,6 @@ export function TestHarnessContent({ serverId }: TestHarnessContentProps) {
     shownTickets: [],
     lastToolCall: null,
   });
-
-  // Load tools and UI components for this server
-  useEffect(() => {
-    async function loadData() {
-      const [toolsData, componentsData] = await Promise.all([
-        getTools(serverId),
-        getUIComponents(serverId),
-      ]);
-      setTools(toolsData);
-      setUiComponents(componentsData);
-    }
-    loadData();
-  }, [serverId]);
 
   // Auto-scroll to bottom
   useEffect(() => {
@@ -147,10 +142,16 @@ export function TestHarnessContent({ serverId }: TestHarnessContentProps) {
       const startTime = Date.now();
 
       try {
+        // If the tool has a mockResponse, pass it to the API
+        // This enables no-code onboarding - tools defined via UI can include mock data
         const response = await fetch("/api/tools/test", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ toolId, inputs: args }),
+          body: JSON.stringify({
+            toolId,
+            inputs: args,
+            mockResponse: tool?.mockResponse, // Pass mockResponse for dynamically created tools
+          }),
         });
 
         const result = await response.json();
@@ -185,7 +186,7 @@ export function TestHarnessContent({ serverId }: TestHarnessContentProps) {
     chatHistory.push({ role: "user", content: userMessage });
 
     try {
-      // Call Claude API
+      // Call Claude API - pass tools for dynamically created servers
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -193,6 +194,7 @@ export function TestHarnessContent({ serverId }: TestHarnessContentProps) {
           messages: chatHistory,
           serverId,
           context: conversationContext,
+          tools, // Pass tools from demo store for dynamically created servers
         }),
       });
 
@@ -377,6 +379,7 @@ export function TestHarnessContent({ serverId }: TestHarnessContentProps) {
             ...conversationContext,
             lastToolCall: { toolId, result },
           },
+          tools, // Pass tools for dynamically created servers
         }),
       });
 
@@ -927,7 +930,7 @@ function renderDetailView(data: unknown): string {
     <div style="font-family: system-ui, -apple-system, sans-serif;">
       <div style="padding: 16px; border-bottom: 1px solid #e5e7eb;">
         <h3 style="margin: 0; font-size: 18px; font-weight: 600;">${item.title || "Details"}</h3>
-        <p style="margin: 4px 0 0; font-size: 14px; color: #6b7280;">${item.counterparty || item.requester?.name || ""}</p>
+        <p style="margin: 4px 0 0; font-size: 14px; color: #6b7280;">${item.counterparty || (item.requester as Record<string, unknown>)?.name || ""}</p>
       </div>
       <div style="padding: 16px;">
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">

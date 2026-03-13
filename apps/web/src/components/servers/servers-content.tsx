@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import {
   Server,
@@ -31,14 +31,24 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ErrorDisplay } from "@/components/error-boundary";
+import { Textarea } from "@/components/ui/textarea";
 
-import { getServers, type ServerStatus } from "@/lib/api";
+import { useDemoDataStore, type DemoServer } from "@/lib/demo-data-store";
 import { toast } from "sonner";
 
-function getStatusBadge(status: ServerStatus["status"]) {
+function getStatusBadge(status: DemoServer["status"]) {
   switch (status) {
     case "online":
       return <Badge className="bg-green-500 hover:bg-green-600">Online</Badge>;
@@ -50,35 +60,78 @@ function getStatusBadge(status: ServerStatus["status"]) {
 }
 
 export function ServersContent() {
-  const [servers, setServers] = useState<ServerStatus[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const {
+    servers,
+    addServer,
+    deleteServer,
+    getToolsForServer,
+    getUIComponentsForServer,
+    isLoaded,
+  } = useDemoDataStore();
+
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
-
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const serversData = await getServers();
-      setServers(serversData);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load servers");
-      console.error("Error loading servers:", err);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+  const [deleteTarget, setDeleteTarget] = useState<DemoServer | null>(null);
+  const [newServerName, setNewServerName] = useState("");
+  const [newServerDescription, setNewServerDescription] = useState("");
 
   const copyEndpoint = (endpoint: string) => {
     navigator.clipboard.writeText(endpoint);
     toast.success("Endpoint copied to clipboard");
   };
 
-  if (loading) {
+  const handleCreateServer = () => {
+    if (!newServerName.trim()) {
+      toast.error("Server name is required");
+      return;
+    }
+
+    const serverId = newServerName.toLowerCase().replace(/\s+/g, "-") + "-server";
+
+    // Check if server already exists
+    if (servers.some(s => s.id === serverId)) {
+      toast.error("A server with this name already exists");
+      return;
+    }
+
+    const newServer: DemoServer = {
+      id: serverId,
+      name: newServerName.trim(),
+      description: newServerDescription.trim() || `${newServerName} server`,
+      endpoint: `http://localhost:${8787 + servers.length}/mcp`,
+      status: "online",
+      toolCount: 0,
+      uiComponentCount: 0,
+      lastPing: new Date().toISOString(),
+      uptime: "100%",
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    addServer(newServer);
+    toast.success("Server created successfully!");
+    setCreateDialogOpen(false);
+    setNewServerName("");
+    setNewServerDescription("");
+  };
+
+  const handleDeleteServer = () => {
+    if (!deleteTarget) return;
+
+    const toolCount = getToolsForServer(deleteTarget.id).length;
+    const componentCount = getUIComponentsForServer(deleteTarget.id).length;
+
+    if (toolCount > 0 || componentCount > 0) {
+      toast.error(`Cannot delete: Server has ${toolCount} tool(s) and ${componentCount} component(s)`);
+      setDeleteTarget(null);
+      return;
+    }
+
+    deleteServer(deleteTarget.id);
+    toast.success("Server deleted");
+    setDeleteTarget(null);
+  };
+
+  if (!isLoaded) {
     return (
       <div className="space-y-6">
         <div className="flex justify-between items-center">
@@ -104,25 +157,12 @@ export function ServersContent() {
     );
   }
 
-  if (error) {
-    return (
-      <div className="space-y-6">
-        <div className="flex justify-between items-center">
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight">MCP Servers</h2>
-            <p className="text-muted-foreground">
-              Manage your MCP server configurations for ChatGPT
-            </p>
-          </div>
-        </div>
-        <ErrorDisplay
-          title="Couldn't load servers"
-          message={error}
-          onRetry={loadData}
-        />
-      </div>
-    );
-  }
+  // Get actual counts for each server
+  const serversWithCounts = servers.map(server => ({
+    ...server,
+    toolCount: getToolsForServer(server.id).length,
+    uiComponentCount: getUIComponentsForServer(server.id).length,
+  }));
 
   return (
     <div className="space-y-6">
@@ -151,21 +191,32 @@ export function ServersContent() {
             <div className="space-y-4 py-4">
               <div className="space-y-2">
                 <Label htmlFor="name">Server Name</Label>
-                <Input id="name" placeholder="My MCP Server" />
+                <Input
+                  id="name"
+                  placeholder="HR Ops Assistant"
+                  value={newServerName}
+                  onChange={(e) => setNewServerName(e.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  ID will be: {newServerName ? newServerName.toLowerCase().replace(/\s+/g, "-") + "-server" : "..."}
+                </p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="description">Description</Label>
-                <Input id="description" placeholder="Brief description of the server" />
+                <Textarea
+                  id="description"
+                  placeholder="Brief description of what this server does..."
+                  value={newServerDescription}
+                  onChange={(e) => setNewServerDescription(e.target.value)}
+                  rows={3}
+                />
               </div>
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setCreateDialogOpen(false)}>
                 Cancel
               </Button>
-              <Button
-                disabled
-                title="Server creation will be available in a future release"
-              >
+              <Button onClick={handleCreateServer}>
                 Create Server
               </Button>
             </DialogFooter>
@@ -175,7 +226,7 @@ export function ServersContent() {
 
       {/* Servers Grid */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {servers.map((server) => (
+        {serversWithCounts.map((server) => (
           <Card key={server.id} className="relative group">
             <CardHeader className="pb-3">
               <div className="flex items-start justify-between">
@@ -219,8 +270,9 @@ export function ServersContent() {
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
-                      className="text-muted-foreground cursor-not-allowed opacity-50"
-                      disabled
+                      className="text-destructive"
+                      onClick={() => setDeleteTarget(server)}
+                      disabled={server.id === "legal-ops-server" || server.id === "it-helpdesk-server"}
                     >
                       <Trash2 className="mr-2 h-4 w-4" />
                       Delete
@@ -279,6 +331,28 @@ export function ServersContent() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Delete Confirmation */}
+      <AlertDialog open={!!deleteTarget} onOpenChange={() => setDeleteTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Server</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete &quot;{deleteTarget?.name}&quot;? This action
+              cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteServer}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

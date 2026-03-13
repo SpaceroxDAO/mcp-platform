@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import {
   Server,
@@ -16,6 +16,7 @@ import {
   Settings,
   FileText,
   Play,
+  Upload,
 } from "lucide-react";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -32,55 +33,47 @@ import {
 } from "@/components/ui/table";
 import { Separator } from "@/components/ui/separator";
 
-import {
-  getServer,
-  getTools,
-  getUIComponents,
-  getDataSources,
-  type ServerStatus,
-} from "@/lib/api";
-import { type Tool, type UIComponent, type DataSource } from "@mcp-platform/shared";
+import { useDemoDataStore } from "@/lib/demo-data-store";
+import { AddToolWizard } from "@/components/tools/add-tool-wizard";
+import { CreateComponentDialog } from "@/components/ui-components/create-component-dialog";
+import { ChatGPTExportDialog } from "@/components/servers/chatgpt-export-dialog";
+import { type Tool, type UIComponent } from "@mcp-platform/shared";
 import { toast } from "sonner";
-import { ErrorDisplay } from "@/components/error-boundary";
 
 interface ServerDetailContentProps {
   serverId: string;
 }
 
 export function ServerDetailContent({ serverId }: ServerDetailContentProps) {
-  const [server, setServer] = useState<ServerStatus | null>(null);
-  const [tools, setTools] = useState<Tool[]>([]);
-  const [uiComponents, setUIComponents] = useState<UIComponent[]>([]);
-  const [dataSources, setDataSources] = useState<DataSource[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const {
+    getServer,
+    getToolsForServer,
+    getUIComponentsForServer,
+    getDataSourcesForServer,
+    addTool,
+    addUIComponent,
+    isLoaded,
+  } = useDemoDataStore();
+
   const [testing, setTesting] = useState(false);
+  const [showAddToolWizard, setShowAddToolWizard] = useState(false);
+  const [showAddComponentDialog, setShowAddComponentDialog] = useState(false);
+  const [showChatGPTExport, setShowChatGPTExport] = useState(false);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const [serverData, toolsData, componentsData, sourcesData] = await Promise.all([
-        getServer(serverId),
-        getTools(),
-        getUIComponents(),
-        getDataSources(),
-      ]);
-      setServer(serverData);
-      setTools(toolsData);
-      setUIComponents(componentsData);
-      setDataSources(sourcesData);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load server data");
-      console.error("Error loading server data:", err);
-    } finally {
-      setLoading(false);
-    }
-  }, [serverId]);
+  const handleToolCreated = (tool: Tool) => {
+    addTool(tool, serverId);
+    setShowAddToolWizard(false);
+  };
 
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+  const handleUIComponentCreated = (component: UIComponent) => {
+    addUIComponent(component, serverId);
+    setShowAddComponentDialog(false);
+  };
+
+  const server = getServer(serverId);
+  const tools = getToolsForServer(serverId);
+  const uiComponents = getUIComponentsForServer(serverId);
+  const dataSources = getDataSourcesForServer(serverId);
 
   const copyEndpoint = () => {
     if (server) {
@@ -102,7 +95,7 @@ export function ServerDetailContent({ serverId }: ServerDetailContentProps) {
     }
   };
 
-  if (loading) {
+  if (!isLoaded) {
     return (
       <div className="space-y-6">
         <div className="h-8 bg-muted rounded w-48 animate-pulse" />
@@ -117,26 +110,6 @@ export function ServerDetailContent({ serverId }: ServerDetailContentProps) {
             </div>
           </CardContent>
         </Card>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="space-y-6">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" asChild>
-            <Link href="/servers">
-              <ArrowLeft className="h-4 w-4" />
-            </Link>
-          </Button>
-          <h1 className="text-2xl font-bold">Server Configuration</h1>
-        </div>
-        <ErrorDisplay
-          title="Couldn't load server"
-          message={error}
-          onRetry={loadData}
-        />
       </div>
     );
   }
@@ -179,14 +152,20 @@ export function ServerDetailContent({ serverId }: ServerDetailContentProps) {
             </div>
           </div>
         </div>
-        <Badge className={server.status === "online" ? "bg-green-500" : "bg-red-500"}>
-          {server.status === "online" ? (
-            <CheckCircle className="mr-1 h-3 w-3" />
-          ) : (
-            <XCircle className="mr-1 h-3 w-3" />
-          )}
-          {server.status}
-        </Badge>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => setShowChatGPTExport(true)}>
+            <Upload className="mr-2 h-4 w-4" />
+            Export to ChatGPT
+          </Button>
+          <Badge className={server.status === "online" ? "bg-green-500" : "bg-red-500"}>
+            {server.status === "online" ? (
+              <CheckCircle className="mr-1 h-3 w-3" />
+            ) : (
+              <XCircle className="mr-1 h-3 w-3" />
+            )}
+            {server.status}
+          </Badge>
+        </div>
       </div>
 
       {/* Tabs */}
@@ -331,7 +310,7 @@ export function ServerDetailContent({ serverId }: ServerDetailContentProps) {
                   <CardTitle>Registered Tools</CardTitle>
                   <CardDescription>Tools available to ChatGPT</CardDescription>
                 </div>
-                <Button variant="outline" size="sm">
+                <Button variant="outline" size="sm" onClick={() => setShowAddToolWizard(true)}>
                   Add Tool
                 </Button>
               </div>
@@ -387,7 +366,7 @@ export function ServerDetailContent({ serverId }: ServerDetailContentProps) {
                   <CardTitle>UI Components</CardTitle>
                   <CardDescription>Custom widgets for ChatGPT display</CardDescription>
                 </div>
-                <Button variant="outline" size="sm">
+                <Button variant="outline" size="sm" onClick={() => setShowAddComponentDialog(true)}>
                   Add Component
                 </Button>
               </div>
@@ -529,6 +508,33 @@ export function ServerDetailContent({ serverId }: ServerDetailContentProps) {
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* Add Tool Wizard */}
+      <AddToolWizard
+        open={showAddToolWizard}
+        onClose={() => setShowAddToolWizard(false)}
+        serverId={serverId}
+        dataSources={dataSources}
+        uiComponents={uiComponents}
+        onToolCreated={handleToolCreated}
+      />
+
+      {/* Create UI Component Dialog */}
+      <CreateComponentDialog
+        open={showAddComponentDialog}
+        onClose={() => setShowAddComponentDialog(false)}
+        serverId={serverId}
+        onComponentCreated={handleUIComponentCreated}
+      />
+
+      {/* ChatGPT Export Dialog */}
+      <ChatGPTExportDialog
+        open={showChatGPTExport}
+        onOpenChange={setShowChatGPTExport}
+        server={server}
+        tools={tools}
+        uiComponents={uiComponents}
+      />
     </div>
   );
 }

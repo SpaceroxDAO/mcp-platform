@@ -131,14 +131,14 @@ export function parseSuggestedQuestions(response: string): {
   suggestions: string[];
 } {
   const suggestionMatch = response.match(
-    /<!-- SUGGESTIONS: (\[.*?\]) -->/s
+    /<!-- SUGGESTIONS: (\[[\s\S]*?\]) -->/
   );
 
   if (suggestionMatch) {
     try {
       const suggestions = JSON.parse(suggestionMatch[1]);
       const cleanResponse = response
-        .replace(/<!-- SUGGESTIONS: \[.*?\] -->/s, "")
+        .replace(/<!-- SUGGESTIONS: \[[\s\S]*?\] -->/, "")
         .trim();
       return { cleanResponse, suggestions };
     } catch {

@@ -45,10 +45,10 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
-import { getTool, getDataSources, getUIComponents } from "@/lib/api";
-import { type Tool, type DataSource, type UIComponent } from "@mcp-platform/shared";
+import { type Tool } from "@mcp-platform/shared";
 import { toast } from "sonner";
 import { ToolTestPanel } from "./tool-test-panel";
+import { useDemoDataStore } from "@/lib/demo-data-store";
 
 interface ToolEditorContentProps {
   serverId: string;
@@ -66,10 +66,21 @@ interface Parameter {
 
 export function ToolEditorContent({ serverId, toolId }: ToolEditorContentProps) {
   const router = useRouter();
+  const {
+    getTool,
+    updateTool,
+    deleteTool,
+    getUIComponentsForServer,
+    getDataSourcesForServer,
+    isLoaded,
+  } = useDemoDataStore();
+
   const [tool, setTool] = useState<Tool | null>(null);
-  const [dataSources, setDataSources] = useState<DataSource[]>([]);
-  const [uiComponents, setUIComponents] = useState<UIComponent[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [initialized, setInitialized] = useState(false);
+
+  // Get UI components and data sources from the demo data store
+  const uiComponents = getUIComponentsForServer(serverId);
+  const dataSources = getDataSourcesForServer(serverId);
   const [saving, setSaving] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
   const [testPanelOpen, setTestPanelOpen] = useState(false);
@@ -89,57 +100,47 @@ export function ToolEditorContent({ serverId, toolId }: ToolEditorContentProps) 
   const [schemaError, setSchemaError] = useState<string | null>(null);
 
   useEffect(() => {
-    async function loadData() {
-      try {
-        const [toolData, sourcesData, componentsData] = await Promise.all([
-          getTool(toolId),
-          getDataSources(),
-          getUIComponents(),
-        ]);
+    if (!isLoaded || initialized) return;
 
-        if (toolData) {
-          setTool(toolData);
-          setFormData({
-            id: toolData.id,
-            name: toolData.name || "",
-            description: toolData.description,
-            category: (toolData.category as "query" | "action" | "mutation") || "query",
-            enabled: toolData.enabled,
-            dataSourceId: toolData.dataSourceId || "",
-            uiComponentId: toolData.uiComponentId || "",
-          });
+    const toolData = getTool(toolId);
 
-          // Parse input schema to parameters
-          const props = toolData.inputSchema?.properties || {};
-          const required = toolData.inputSchema?.required || [];
-          const params: Parameter[] = Object.entries(props).map(([name, prop]) => {
-            const p = prop as {
-              type?: string;
-              description?: string;
-              enum?: string[];
-              default?: unknown;
-            };
-            return {
-              name,
-              type: p.type || "string",
-              description: p.description || "",
-              required: required.includes(name),
-              enum: p.enum,
-              default: p.default,
-            };
-          });
-          setParameters(params);
-          setSchemaJson(JSON.stringify(toolData.inputSchema, null, 2));
-        }
+    if (toolData) {
+      setTool(toolData);
+      setFormData({
+        id: toolData.id,
+        name: toolData.name || "",
+        description: toolData.description,
+        category: (toolData.category as "query" | "action" | "mutation") || "query",
+        enabled: toolData.enabled,
+        dataSourceId: toolData.dataSourceId || "",
+        uiComponentId: toolData.uiComponentId || "",
+      });
 
-        setDataSources(sourcesData);
-        setUIComponents(componentsData);
-      } finally {
-        setLoading(false);
-      }
+      // Parse input schema to parameters
+      const props = toolData.inputSchema?.properties || {};
+      const required = toolData.inputSchema?.required || [];
+      const params: Parameter[] = Object.entries(props).map(([name, prop]) => {
+        const p = prop as {
+          type?: string;
+          description?: string;
+          enum?: string[];
+          default?: unknown;
+        };
+        return {
+          name,
+          type: p.type || "string",
+          description: p.description || "",
+          required: required.includes(name),
+          enum: p.enum,
+          default: p.default,
+        };
+      });
+      setParameters(params);
+      setSchemaJson(JSON.stringify(toolData.inputSchema, null, 2));
     }
-    loadData();
-  }, [toolId]);
+
+    setInitialized(true);
+  }, [toolId, isLoaded, initialized, getTool]);
 
   const updateFormData = (field: string, value: unknown) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -207,17 +208,13 @@ export function ToolEditorContent({ serverId, toolId }: ToolEditorContentProps) 
   const handleSave = async () => {
     setSaving(true);
     try {
-      const updatedTool: Tool = {
-        ...tool!,
+      const updates: Partial<Tool> = {
         ...formData,
         inputSchema: buildInputSchema(),
-        updatedAt: new Date().toISOString(),
       };
 
-      // In production, this would call an API
-      // await fetch(`/api/tools/${toolId}`, { method: 'PUT', body: JSON.stringify(updatedTool) });
-
-      setTool(updatedTool);
+      updateTool(toolId, updates);
+      setTool({ ...tool!, ...updates, updatedAt: new Date().toISOString() });
       setHasChanges(false);
       toast.success("Tool saved successfully!");
     } catch (error) {
@@ -229,9 +226,7 @@ export function ToolEditorContent({ serverId, toolId }: ToolEditorContentProps) 
 
   const handleDelete = async () => {
     try {
-      // In production, this would call an API
-      // await fetch(`/api/tools/${toolId}`, { method: 'DELETE' });
-
+      deleteTool(toolId);
       toast.success("Tool deleted");
       router.push(`/servers/${serverId}/tools`);
     } catch (error) {
@@ -239,7 +234,7 @@ export function ToolEditorContent({ serverId, toolId }: ToolEditorContentProps) 
     }
   };
 
-  if (loading) {
+  if (!isLoaded || !initialized) {
     return (
       <div className="space-y-6">
         <div className="h-8 bg-muted rounded w-48 animate-pulse" />
@@ -614,14 +609,14 @@ export function ToolEditorContent({ serverId, toolId }: ToolEditorContentProps) 
               </CardHeader>
               <CardContent className="space-y-4">
                 <Select
-                  value={formData.dataSourceId}
-                  onValueChange={(v) => updateFormData("dataSourceId", v)}
+                  value={formData.dataSourceId || "__none__"}
+                  onValueChange={(v) => updateFormData("dataSourceId", v === "__none__" ? "" : v)}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Select data source..." />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">None</SelectItem>
+                    <SelectItem value="__none__">None</SelectItem>
                     {dataSources.map((source) => (
                       <SelectItem key={source.id} value={source.id}>
                         {source.name}
@@ -655,14 +650,14 @@ export function ToolEditorContent({ serverId, toolId }: ToolEditorContentProps) 
               </CardHeader>
               <CardContent className="space-y-4">
                 <Select
-                  value={formData.uiComponentId}
-                  onValueChange={(v) => updateFormData("uiComponentId", v)}
+                  value={formData.uiComponentId || "__default__"}
+                  onValueChange={(v) => updateFormData("uiComponentId", v === "__default__" ? "" : v)}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Default (text)" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Default (text)</SelectItem>
+                    <SelectItem value="__default__">Default (text)</SelectItem>
                     {uiComponents.map((component) => (
                       <SelectItem key={component.id} value={component.id}>
                         {component.name}

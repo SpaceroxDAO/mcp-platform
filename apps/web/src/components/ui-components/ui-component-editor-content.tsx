@@ -36,18 +36,18 @@ import {
   ToggleGroupItem,
 } from "@/components/ui/toggle-group";
 
-import { getUIComponent, getTools } from "@/lib/api";
 import {
   type UIComponent,
-  type Tool,
   type FieldMapping,
   type ActionButton,
   type StylingOverrides,
+  type Tool,
 } from "@mcp-platform/shared";
 import { toast } from "sonner";
 import { ComponentPreviewSimple } from "./component-preview-simple";
 import { FieldMappingEditor } from "./field-mapping-editor";
 import { ActionsEditor } from "./actions-editor";
+import { useDemoDataStore } from "@/lib/demo-data-store";
 
 interface UIComponentEditorContentProps {
   serverId: string;
@@ -61,16 +61,21 @@ export function UIComponentEditorContent({
   serverId,
   componentId,
 }: UIComponentEditorContentProps) {
+  const {
+    getUIComponent,
+    getToolsForServer,
+    updateUIComponent,
+    isLoaded,
+  } = useDemoDataStore();
+
   const [component, setComponent] = useState<UIComponent | null>(null);
-  const [tools, setTools] = useState<Tool[]>([]);
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
 
   // Form state
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [templateType, setTemplateType] = useState("");
+  const [templateType, setTemplateType] = useState<UIComponent["templateType"]>("list-view");
   const [fieldMappings, setFieldMappings] = useState<FieldMapping[]>([]);
   const [actionButtons, setActionButtons] = useState<ActionButton[]>([]);
   const [styling, setStyling] = useState<StylingOverrides>({});
@@ -80,37 +85,48 @@ export function UIComponentEditorContent({
   const [deviceSize, setDeviceSize] = useState<DeviceSize>("desktop");
   const [previewKey, setPreviewKey] = useState(0);
 
+  const tools = getToolsForServer(serverId);
+
+  // Find tool(s) that use this component to get mock data
+  const linkedTool = tools.find((t) => t.uiComponentId === componentId);
+  const mockData = linkedTool?.mockResponse ? (() => {
+    try {
+      return typeof linkedTool.mockResponse === "string"
+        ? JSON.parse(linkedTool.mockResponse)
+        : linkedTool.mockResponse;
+    } catch {
+      return null;
+    }
+  })() : null;
+
   useEffect(() => {
-    async function loadData() {
-      try {
-        const [componentData, toolsData] = await Promise.all([
-          getUIComponent(componentId),
-          getTools(),
-        ]);
+    if (isLoaded) {
+      const componentData = getUIComponent(componentId);
 
-        if (componentData) {
-          setComponent(componentData);
-          setName(componentData.name);
-          setDescription(componentData.description || "");
-          setTemplateType(componentData.templateType);
-          setFieldMappings(componentData.fieldMappings || []);
-          setActionButtons(componentData.actionButtons || []);
-          setStyling(componentData.styling || {});
-        }
-
-        setTools(toolsData);
-      } finally {
-        setLoading(false);
+      if (componentData) {
+        setComponent(componentData);
+        setName(componentData.name);
+        setDescription(componentData.description || "");
+        setTemplateType(componentData.templateType);
+        setFieldMappings(componentData.fieldMappings || []);
+        setActionButtons(componentData.actionButtons || []);
+        setStyling(componentData.styling || {});
       }
     }
-    loadData();
-  }, [componentId]);
+  }, [componentId, isLoaded, getUIComponent]);
 
   const handleSave = async () => {
     setSaving(true);
     try {
-      // In production, this would call an API
-      await new Promise((resolve) => setTimeout(resolve, 500));
+      // Update the component in the store
+      updateUIComponent(componentId, {
+        name,
+        description,
+        templateType,
+        fieldMappings,
+        actionButtons,
+        styling,
+      });
 
       toast.success("Component saved!");
       setHasChanges(false);
@@ -129,7 +145,7 @@ export function UIComponentEditorContent({
     setHasChanges(true);
   }, []);
 
-  if (loading) {
+  if (!isLoaded) {
     return (
       <div className="flex items-center justify-center h-full">
         <div className="animate-pulse text-muted-foreground">Loading...</div>
@@ -225,7 +241,7 @@ export function UIComponentEditorContent({
                     <Select
                       value={templateType}
                       onValueChange={(v) => {
-                        setTemplateType(v);
+                        setTemplateType(v as UIComponent["templateType"]);
                         markChanged();
                       }}
                     >
@@ -260,12 +276,28 @@ export function UIComponentEditorContent({
                     <p className="text-sm text-muted-foreground">
                       Configure field mappings to display data from tool responses.
                     </p>
+                    {linkedTool ? (
+                      <div className="text-xs bg-muted/50 px-3 py-2 rounded-md">
+                        Linked to tool: <span className="font-medium">{linkedTool.name}</span>
+                        {mockData && (
+                          <span className="text-green-600 ml-2">
+                            (schema available)
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="text-xs bg-amber-50 text-amber-700 px-3 py-2 rounded-md">
+                        No tool is using this component. Link a tool to enable schema-aware field mapping.
+                      </div>
+                    )}
                     <FieldMappingEditor
                       fieldMappings={fieldMappings}
                       onChange={(newMappings) => {
                         setFieldMappings(newMappings);
                         markChanged();
                       }}
+                      mockData={mockData}
+                      toolName={linkedTool?.name}
                     />
                   </div>
                 </TabsContent>

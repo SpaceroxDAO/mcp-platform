@@ -86,3 +86,21 @@ export {
   getDemoScenario,
   type DemoScenario,
 } from "./demo-data/index.js";
+
+// =============================================================================
+// Utility exports
+// =============================================================================
+export {
+  // Schema inference for UI component field mapping
+  inferSchemaFromData,
+  getValueAtPath,
+  validatePath,
+  pathToLabel,
+  suggestDisplayType,
+  formatSampleValue,
+  type SchemaNode,
+  type SchemaInferenceResult,
+  type FieldSuggestion,
+  type PathValidationResult,
+  type DisplayType,
+} from "./utils/schema-inference.js";

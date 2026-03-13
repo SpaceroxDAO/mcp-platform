@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
+  Mountain,
   Server,
   Wrench,
   Palette,
@@ -46,6 +47,11 @@ const navigationItems = [
     title: "Servers",
     href: "/servers",
     icon: Server,
+  },
+  {
+    title: "Alaska Vacations",
+    href: "/alaska",
+    icon: Mountain,
   },
   {
     title: "Demo Guide",
